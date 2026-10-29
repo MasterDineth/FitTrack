@@ -16,7 +16,15 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SecurityActivity {
 
- String get id; String get title; String get timestamp; String get deviceInfo; String get location; String get statusBadge;
+ String get id; String get title;/// Display timestamp, already formatted for the log row
+/// (for example `Just now`, `Today · 10:15 AM`, `Oct 08 · 14:20`).
+ String get timestamp;/// Supporting line: device/browser or a short description.
+ String get deviceInfo;/// Optional trailing detail (for example `London, UK`). Empty when unknown.
+ String get location;/// Short status word shown inside the badge (`Success`, `Authorized`).
+ String get statusBadge;/// Category used for the icon and accent tone.
+ SecurityActivityKind get kind;/// `iOS` / `Android` for [SecurityActivityKind.deviceLogin] — chooses the
+/// device icon and badge tone.
+ String? get platform;
 /// Create a copy of SecurityActivity
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +38,20 @@ $SecurityActivityCopyWith<SecurityActivity> get copyWith => _$SecurityActivityCo
 @override
 bool operator ==(Object other) {
   final _this = this as SecurityActivity;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SecurityActivity&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.timestamp, _this.timestamp) || other.timestamp == _this.timestamp)&&(identical(other.deviceInfo, _this.deviceInfo) || other.deviceInfo == _this.deviceInfo)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.statusBadge, _this.statusBadge) || other.statusBadge == _this.statusBadge));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SecurityActivity&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.timestamp, _this.timestamp) || other.timestamp == _this.timestamp)&&(identical(other.deviceInfo, _this.deviceInfo) || other.deviceInfo == _this.deviceInfo)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.statusBadge, _this.statusBadge) || other.statusBadge == _this.statusBadge)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.platform, _this.platform) || other.platform == _this.platform));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SecurityActivity;
-  return Object.hash(runtimeType,_this.id,_this.title,_this.timestamp,_this.deviceInfo,_this.location,_this.statusBadge);
+  return Object.hash(runtimeType,_this.id,_this.title,_this.timestamp,_this.deviceInfo,_this.location,_this.statusBadge,_this.kind,_this.platform);
 }
 
 @override
 String toString() {
   final _this = this as SecurityActivity;
-  return 'SecurityActivity(id: ${_this.id}, title: ${_this.title}, timestamp: ${_this.timestamp}, deviceInfo: ${_this.deviceInfo}, location: ${_this.location}, statusBadge: ${_this.statusBadge})';
+  return 'SecurityActivity(id: ${_this.id}, title: ${_this.title}, timestamp: ${_this.timestamp}, deviceInfo: ${_this.deviceInfo}, location: ${_this.location}, statusBadge: ${_this.statusBadge}, kind: ${_this.kind}, platform: ${_this.platform})';
 }
 
 
@@ -54,7 +62,7 @@ abstract mixin class $SecurityActivityCopyWith<$Res>  {
   factory $SecurityActivityCopyWith(SecurityActivity value, $Res Function(SecurityActivity) _then) = _$SecurityActivityCopyWithImpl;
 @useResult
 $Res call({
- String id, String title, String timestamp, String deviceInfo, String location, String statusBadge
+ String id, String title, String timestamp, String deviceInfo, String location, String statusBadge, SecurityActivityKind kind, String? platform
 });
 
 
@@ -71,7 +79,7 @@ class _$SecurityActivityCopyWithImpl<$Res>
 
 /// Create a copy of SecurityActivity
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? timestamp = null,Object? deviceInfo = null,Object? location = null,Object? statusBadge = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? timestamp = null,Object? deviceInfo = null,Object? location = null,Object? statusBadge = null,Object? kind = null,Object? platform = freezed,}) {
   return _then(SecurityActivity(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -79,7 +87,9 @@ as String,timestamp: null == timestamp ? _self.timestamp : timestamp // ignore: 
 as String,deviceInfo: null == deviceInfo ? _self.deviceInfo : deviceInfo // ignore: cast_nullable_to_non_nullable
 as String,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as String,statusBadge: null == statusBadge ? _self.statusBadge : statusBadge // ignore: cast_nullable_to_non_nullable
-as String,
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as SecurityActivityKind,platform: freezed == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -164,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String timestamp,  String deviceInfo,  String location,  String statusBadge)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String timestamp,  String deviceInfo,  String location,  String statusBadge,  SecurityActivityKind kind,  String? platform)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SecurityActivity() when $default != null:
-return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.location,_that.statusBadge);case _:
+return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.location,_that.statusBadge,_that.kind,_that.platform);case _:
   return orElse();
 
 }
@@ -185,10 +195,10 @@ return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.loca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String timestamp,  String deviceInfo,  String location,  String statusBadge)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String timestamp,  String deviceInfo,  String location,  String statusBadge,  SecurityActivityKind kind,  String? platform)  $default,) {final _that = this;
 switch (_that) {
 case _SecurityActivity():
-return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.location,_that.statusBadge);case _:
+return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.location,_that.statusBadge,_that.kind,_that.platform);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +215,10 @@ return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.loca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String timestamp,  String deviceInfo,  String location,  String statusBadge)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String timestamp,  String deviceInfo,  String location,  String statusBadge,  SecurityActivityKind kind,  String? platform)?  $default,) {final _that = this;
 switch (_that) {
 case _SecurityActivity() when $default != null:
-return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.location,_that.statusBadge);case _:
+return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.location,_that.statusBadge,_that.kind,_that.platform);case _:
   return null;
 
 }
@@ -220,15 +230,25 @@ return $default(_that.id,_that.title,_that.timestamp,_that.deviceInfo,_that.loca
 @JsonSerializable()
 
 class _SecurityActivity extends SecurityActivity {
-  const _SecurityActivity({required this.id, required this.title, required this.timestamp, required this.deviceInfo, required this.location, required this.statusBadge}): super._();
+  const _SecurityActivity({required this.id, required this.title, required this.timestamp, required this.deviceInfo, required this.location, required this.statusBadge, this.kind = SecurityActivityKind.passwordChange, this.platform}): super._();
   factory _SecurityActivity.fromJson(Map<String, dynamic> json) => _$SecurityActivityFromJson(json);
 
 @override final  String id;
 @override final  String title;
+/// Display timestamp, already formatted for the log row
+/// (for example `Just now`, `Today · 10:15 AM`, `Oct 08 · 14:20`).
 @override final  String timestamp;
+/// Supporting line: device/browser or a short description.
 @override final  String deviceInfo;
+/// Optional trailing detail (for example `London, UK`). Empty when unknown.
 @override final  String location;
+/// Short status word shown inside the badge (`Success`, `Authorized`).
 @override final  String statusBadge;
+/// Category used for the icon and accent tone.
+@override@JsonKey() final  SecurityActivityKind kind;
+/// `iOS` / `Android` for [SecurityActivityKind.deviceLogin] — chooses the
+/// device icon and badge tone.
+@override final  String? platform;
 
 /// Create a copy of SecurityActivity
 /// with the given fields replaced by the non-null parameter values.
@@ -243,18 +263,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SecurityActivity&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.timestamp, timestamp) || other.timestamp == timestamp)&&(identical(other.deviceInfo, deviceInfo) || other.deviceInfo == deviceInfo)&&(identical(other.location, location) || other.location == location)&&(identical(other.statusBadge, statusBadge) || other.statusBadge == statusBadge));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SecurityActivity&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.timestamp, timestamp) || other.timestamp == timestamp)&&(identical(other.deviceInfo, deviceInfo) || other.deviceInfo == deviceInfo)&&(identical(other.location, location) || other.location == location)&&(identical(other.statusBadge, statusBadge) || other.statusBadge == statusBadge)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.platform, platform) || other.platform == platform));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,title,timestamp,deviceInfo,location,statusBadge);
+    return Object.hash(runtimeType,id,title,timestamp,deviceInfo,location,statusBadge,kind,platform);
 }
 
 @override
 String toString() {
-    return 'SecurityActivity(id: $id, title: $title, timestamp: $timestamp, deviceInfo: $deviceInfo, location: $location, statusBadge: $statusBadge)';
+    return 'SecurityActivity(id: $id, title: $title, timestamp: $timestamp, deviceInfo: $deviceInfo, location: $location, statusBadge: $statusBadge, kind: $kind, platform: $platform)';
 }
 
 
@@ -265,7 +285,7 @@ abstract mixin class _$SecurityActivityCopyWith<$Res> implements $SecurityActivi
   factory _$SecurityActivityCopyWith(_SecurityActivity value, $Res Function(_SecurityActivity) _then) = __$SecurityActivityCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String title, String timestamp, String deviceInfo, String location, String statusBadge
+ String id, String title, String timestamp, String deviceInfo, String location, String statusBadge, SecurityActivityKind kind, String? platform
 });
 
 
@@ -282,7 +302,7 @@ class __$SecurityActivityCopyWithImpl<$Res>
 
 /// Create a copy of SecurityActivity
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? timestamp = null,Object? deviceInfo = null,Object? location = null,Object? statusBadge = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? timestamp = null,Object? deviceInfo = null,Object? location = null,Object? statusBadge = null,Object? kind = null,Object? platform = freezed,}) {
   return _then(_SecurityActivity(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -290,7 +310,9 @@ as String,timestamp: null == timestamp ? _self.timestamp : timestamp // ignore: 
 as String,deviceInfo: null == deviceInfo ? _self.deviceInfo : deviceInfo // ignore: cast_nullable_to_non_nullable
 as String,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as String,statusBadge: null == statusBadge ? _self.statusBadge : statusBadge // ignore: cast_nullable_to_non_nullable
-as String,
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as SecurityActivityKind,platform: freezed == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

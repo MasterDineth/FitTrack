@@ -9,20 +9,20 @@ part of 'notifications_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// Manages the active notification item for the in-header Dynamic Island morph.
-/// Drives the 2.0s auto-collapse countdown (Timer). Cancel timer in ref.onDispose.
-/// Cleared on user dismissal or shade open.
+/// Drives auto-collapse countdown (Timer) based on user's bannerDurationSeconds setting (defaults to 2s).
+/// Cancel timer in ref.onDispose. Cleared on user dismissal or shade open.
 
 @ProviderFor(NotificationIsland)
 final notificationIslandProvider = NotificationIslandProvider._();
 
 /// Manages the active notification item for the in-header Dynamic Island morph.
-/// Drives the 2.0s auto-collapse countdown (Timer). Cancel timer in ref.onDispose.
-/// Cleared on user dismissal or shade open.
+/// Drives auto-collapse countdown (Timer) based on user's bannerDurationSeconds setting (defaults to 2s).
+/// Cancel timer in ref.onDispose. Cleared on user dismissal or shade open.
 final class NotificationIslandProvider
     extends $NotifierProvider<NotificationIsland, FtNotificationItem?> {
   /// Manages the active notification item for the in-header Dynamic Island morph.
-  /// Drives the 2.0s auto-collapse countdown (Timer). Cancel timer in ref.onDispose.
-  /// Cleared on user dismissal or shade open.
+  /// Drives auto-collapse countdown (Timer) based on user's bannerDurationSeconds setting (defaults to 2s).
+  /// Cancel timer in ref.onDispose. Cleared on user dismissal or shade open.
   NotificationIslandProvider._()
     : super(
         from: null,
@@ -51,11 +51,11 @@ final class NotificationIslandProvider
 }
 
 String _$notificationIslandHash() =>
-    r'124b2d74886489b544faaa5e0de3dafa1597ceb2';
+    r'70a287ede24123aea37019d548d16e3b96a4aa14';
 
 /// Manages the active notification item for the in-header Dynamic Island morph.
-/// Drives the 2.0s auto-collapse countdown (Timer). Cancel timer in ref.onDispose.
-/// Cleared on user dismissal or shade open.
+/// Drives auto-collapse countdown (Timer) based on user's bannerDurationSeconds setting (defaults to 2s).
+/// Cancel timer in ref.onDispose. Cleared on user dismissal or shade open.
 
 abstract class _$NotificationIsland extends $Notifier<FtNotificationItem?> {
   FtNotificationItem? build();
@@ -231,7 +231,7 @@ final class NotificationFeedProvider
   }
 }
 
-String _$notificationFeedHash() => r'856f78310ab91da80baa3cd4d06f5733441f1ead';
+String _$notificationFeedHash() => r'db391d858769bea47e2d6e33663fe558acd4c763';
 
 /// Holds all active notification items.
 /// Methods: push(...), dismiss(id), clearAll(), resetDemo().

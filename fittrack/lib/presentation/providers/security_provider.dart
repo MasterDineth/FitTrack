@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+
 import '../../domain/entities/security_activity.dart';
 
 part 'security_provider.g.dart';
@@ -6,193 +7,296 @@ part 'security_provider.g.dart';
 /// Alias for [securityProvider] to support both naming conventions.
 final securityNotifierProvider = securityProvider;
 
-/// State representation for password security, strength metrics, and audit activities.
+/// Task 1 of 2 — the Password & Security screen runs on an **in-memory mock
+/// backend** until Firebase lands. The complete real implementation is
+/// specified in `docs/backend-plan/`.
+///
+/// Sample account data only renders in debug/profile builds (AGENTS.md §10).
+/// Release builds start from a plain empty [SecurityState] until a real data
+/// source exists; every mutating call below is still simulated and marked
+/// `TODO(task2)`.
+const bool kUseMockSecurityData = !bool.fromEnvironment('dart.vm.product');
+
+/// Flip to `false` to preview flow 1: an account signed in with Google/Apple
+/// that has no password yet (the card then renders **Create Password** for
+/// [SecurityState.accountEmail] instead of the change-password form).
+const bool _kMockAccountHasPassword = true;
+
+/// A third-party provider the account can sign in with.
+enum LinkedProvider {
+  google('Google'),
+  apple('Apple');
+
+  const LinkedProvider(this.label);
+  final String label;
+}
+
+/// Channel used for two-factor verification codes.
+enum TwoFactorChannel { email, sms }
+
+/// State of the Password & Security screen. Holds account security data only —
+/// passwords typed into the form never enter provider state (AGENTS.md §10).
 class SecurityState {
   const SecurityState({
-    this.currentPassword = '',
-    this.newPassword = '',
-    this.confirmPassword = '',
-    this.obscureCurrent = true,
-    this.obscureNew = true,
-    this.obscureConfirm = true,
+    this.accountEmail = '',
+    this.hasPassword = false,
+    this.googleLinked = false,
+    this.appleLinked = false,
+    this.emailTwoFactorActive = false,
+    this.smsTwoFactorActive = false,
+    this.isRequestingCode = false,
     this.activities = const [],
   });
 
-  final String currentPassword;
-  final String newPassword;
-  final String confirmPassword;
-  final bool obscureCurrent;
-  final bool obscureNew;
-  final bool obscureConfirm;
+  /// Email address of the signed-in account.
+  final String accountEmail;
+
+  /// `false` for a federated-only account (signed in with Google/Apple and no
+  /// password set yet) — drives the Create Password flow.
+  final bool hasPassword;
+
+  final bool googleLinked;
+  final bool appleLinked;
+  final bool emailTwoFactorActive;
+  final bool smsTwoFactorActive;
+
+  /// A mock verification-code request is in flight (submit button spinner).
+  final bool isRequestingCode;
+
+  /// Security activity log, newest first.
   final List<SecurityActivity> activities;
 
-  /// Requirement 1: 8+ characters required
-  bool get hasMinLength => newPassword.length >= 8;
+  bool isProviderLinked(LinkedProvider provider) => switch (provider) {
+    LinkedProvider.google => googleLinked,
+    LinkedProvider.apple => appleLinked,
+  };
 
-  /// Requirement 2: Uppercase & lowercase letters
-  bool get hasUpperAndLower =>
-      RegExp(r'[a-z]').hasMatch(newPassword) &&
-      RegExp(r'[A-Z]').hasMatch(newPassword);
+  int get linkedProviderCount => (googleLinked ? 1 : 0) + (appleLinked ? 1 : 0);
 
-  /// Requirement 3: At least 1 numerical digit (0–9)
-  bool get hasNumber => RegExp(r'[0-9]').hasMatch(newPassword);
-
-  /// Requirement 4: Special symbol (!@#$%^&*...)
-  bool get hasSymbol =>
-      RegExp(r'[!@#$%^&*(),.?":{}|<>\-_=+]').hasMatch(newPassword);
-
-  /// Password strength score from 0 to 4
-  int get passwordStrength {
-    int score = 0;
-    if (hasMinLength) score++;
-    if (hasUpperAndLower) score++;
-    if (hasNumber) score++;
-    if (hasSymbol) score++;
-    return score;
-  }
-
-  /// Label description for the current strength
-  String get strengthLabel {
-    switch (passwordStrength) {
-      case 0:
-        return newPassword.isEmpty ? 'Not entered' : 'Too Weak';
-      case 1:
-        return 'Weak Password';
-      case 2:
-        return 'Fair Password';
-      case 3:
-        return 'Good Password';
-      case 4:
-        return 'Strong Password';
-      default:
-        return 'Strong Password';
-    }
-  }
-
-  /// Whether passwords match and are non-empty
-  bool get passwordsMatch =>
-      newPassword.isNotEmpty &&
-      confirmPassword.isNotEmpty &&
-      newPassword == confirmPassword;
-
-  /// Whether the form meets criteria to trigger confirmation
-  bool get canSubmit =>
-      currentPassword.isNotEmpty &&
-      passwordsMatch &&
-      passwordStrength >= 4;
+  /// The account must always keep at least one way to sign in.
+  bool get canUnlinkProvider => hasPassword || linkedProviderCount > 1;
 
   SecurityState copyWith({
-    String? currentPassword,
-    String? newPassword,
-    String? confirmPassword,
-    bool? obscureCurrent,
-    bool? obscureNew,
-    bool? obscureConfirm,
+    String? accountEmail,
+    bool? hasPassword,
+    bool? googleLinked,
+    bool? appleLinked,
+    bool? emailTwoFactorActive,
+    bool? smsTwoFactorActive,
+    bool? isRequestingCode,
     List<SecurityActivity>? activities,
   }) {
     return SecurityState(
-      currentPassword: currentPassword ?? this.currentPassword,
-      newPassword: newPassword ?? this.newPassword,
-      confirmPassword: confirmPassword ?? this.confirmPassword,
-      obscureCurrent: obscureCurrent ?? this.obscureCurrent,
-      obscureNew: obscureNew ?? this.obscureNew,
-      obscureConfirm: obscureConfirm ?? this.obscureConfirm,
+      accountEmail: accountEmail ?? this.accountEmail,
+      hasPassword: hasPassword ?? this.hasPassword,
+      googleLinked: googleLinked ?? this.googleLinked,
+      appleLinked: appleLinked ?? this.appleLinked,
+      emailTwoFactorActive: emailTwoFactorActive ?? this.emailTwoFactorActive,
+      smsTwoFactorActive: smsTwoFactorActive ?? this.smsTwoFactorActive,
+      isRequestingCode: isRequestingCode ?? this.isRequestingCode,
       activities: activities ?? this.activities,
     );
   }
 }
 
-@riverpod
-class SecurityNotifier extends _$SecurityNotifier {
-  @override
-  SecurityState build() {
-    return const SecurityState(
-      currentPassword: 'OriginalAthletePass2024!',
-      newPassword: 'P@ceSetter2025#',
-      confirmPassword: 'P@ceSetter2025#',
-      obscureCurrent: true,
-      obscureNew: true,
-      obscureConfirm: true,
-      activities: _mockActivities,
-    );
-  }
-
-  static const List<SecurityActivity> _mockActivities = [
+/// Debug-only sample account used to reproduce the Stitch frame
+/// (email + 4 activity events, Google linked, email 2FA on).
+const SecurityState _mockAccount = SecurityState(
+  accountEmail: 'dineth.athlete@example.com',
+  hasPassword: _kMockAccountHasPassword,
+  googleLinked: true,
+  appleLinked: false,
+  emailTwoFactorActive: true,
+  smsTwoFactorActive: false,
+  activities: [
     SecurityActivity(
       id: 'sec_1',
       title: 'Password Changed',
-      timestamp: 'Oct 14, 2025 • 14:22 GMT',
-      deviceInfo: 'iPhone 15 Pro',
-      location: 'Colombo, LK (Current Device)',
-      statusBadge: 'Successful',
+      timestamp: 'Just now',
+      deviceInfo: 'Password updated successfully with 2FA verification',
+      location: 'Verified',
+      statusBadge: 'Success',
+      kind: SecurityActivityKind.passwordChange,
     ),
     SecurityActivity(
       id: 'sec_2',
-      title: 'Password Reset via Email',
-      timestamp: 'Jul 02, 2025 • 09:15 GMT',
-      deviceInfo: 'Chrome Web',
-      location: 'Colombo, LK • IP 192.168.1.42',
-      statusBadge: 'Verified',
+      title: 'New Apple Device Login',
+      timestamp: 'Today · 10:15 AM',
+      deviceInfo: 'iPhone 15 Pro · Safari iOS 18',
+      location: 'London, UK',
+      statusBadge: 'Authorized',
+      kind: SecurityActivityKind.deviceLogin,
+      platform: 'iOS',
     ),
     SecurityActivity(
       id: 'sec_3',
-      title: 'Two-Factor Auth Enabled',
-      timestamp: 'Mar 18, 2025 • 18:40 GMT',
-      deviceInfo: 'Hardware Key & Authenticator App Paired',
-      location: 'Colombo, LK',
-      statusBadge: 'Security Update',
+      title: 'New Android Device Login',
+      timestamp: 'Yesterday · 18:42',
+      deviceInfo: 'Samsung Galaxy S24 Ultra · Mobile',
+      location: 'Manchester, UK',
+      statusBadge: 'Authorized',
+      kind: SecurityActivityKind.deviceLogin,
+      platform: 'Android',
     ),
-  ];
+    SecurityActivity(
+      id: 'sec_4',
+      title: 'Google Account Linked',
+      timestamp: 'Oct 08 · 14:20',
+      deviceInfo: 'dineth.athlete@example.com connected for sign-in',
+      location: 'Active',
+      statusBadge: 'Success',
+      kind: SecurityActivityKind.providerLink,
+    ),
+  ],
+);
 
-  void updateCurrentPassword(String value) {
-    state = state.copyWith(currentPassword: value);
-  }
+/// In-memory mock backend for the Password & Security screen.
+///
+/// TODO(task2): replace every method with a call against the Firebase-backed
+/// repository defined in `docs/backend-plan/` (password change with email
+/// verification code, 2FA enrollment, provider link/unlink, activity log in
+/// Firestore).
+@riverpod
+class SecurityNotifier extends _$SecurityNotifier {
+  @override
+  SecurityState build() =>
+      kUseMockSecurityData ? _mockAccount : const SecurityState();
 
-  void updateNewPassword(String value) {
-    state = state.copyWith(newPassword: value);
-  }
+  /// Simulated network latency for every mock action.
+  Future<void> _simulate([int milliseconds = 450]) =>
+      Future<void>.delayed(Duration(milliseconds: milliseconds));
 
-  void updateConfirmPassword(String value) {
-    state = state.copyWith(confirmPassword: value);
-  }
-
-  void toggleObscureCurrent() {
-    state = state.copyWith(obscureCurrent: !state.obscureCurrent);
-  }
-
-  void toggleObscureNew() {
-    state = state.copyWith(obscureNew: !state.obscureNew);
-  }
-
-  void toggleObscureConfirm() {
-    state = state.copyWith(obscureConfirm: !state.obscureConfirm);
-  }
-
-  void resetForm() {
-    state = state.copyWith(
-      currentPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-      obscureCurrent: true,
-      obscureNew: true,
-      obscureConfirm: true,
+  SecurityActivity _event({
+    required String title,
+    required String deviceInfo,
+    required String statusBadge,
+    String location = '',
+    required SecurityActivityKind kind,
+    String? platform,
+  }) {
+    return SecurityActivity(
+      id: 'sec_${DateTime.now().microsecondsSinceEpoch}',
+      title: title,
+      timestamp: 'Just now',
+      deviceInfo: deviceInfo,
+      location: location,
+      statusBadge: statusBadge,
+      kind: kind,
+      platform: platform,
     );
   }
 
-  void recordSuccessfulChange() {
-    final newActivity = SecurityActivity(
-      id: 'sec_${DateTime.now().millisecondsSinceEpoch}',
-      title: 'Password Changed',
-      timestamp: 'Today • Just now',
-      deviceInfo: 'iPhone 15 Pro',
-      location: 'Colombo, LK (Current Device)',
-      statusBadge: 'Successful',
-    );
+  /// "Forgot?" → sends a password reset link to [SecurityState.accountEmail].
+  Future<void> sendPasswordResetLink() async {
+    await _simulate(400);
+  }
+
+  /// Requests the 6-digit email confirmation code required before a password
+  /// change/create and before SMS verification.
+  Future<void> requestSecurityCode() async {
+    state = state.copyWith(isRequestingCode: true);
+    try {
+      await _simulate();
+    } finally {
+      state = state.copyWith(isRequestingCode: false);
+    }
+  }
+
+  /// Applies the password after the 6-digit code was verified.
+  Future<void> completePasswordUpdate({required bool wasCreating}) async {
+    await _simulate();
     state = state.copyWith(
-      activities: [newActivity, ...state.activities],
-      currentPassword: state.newPassword,
-      newPassword: '',
-      confirmPassword: '',
+      hasPassword: true,
+      activities: [
+        _event(
+          title: wasCreating ? 'Password Created' : 'Password Changed',
+          deviceInfo: wasCreating
+              ? 'Password set for this account'
+              : 'Password updated for this account',
+          statusBadge: 'Success',
+          kind: SecurityActivityKind.passwordChange,
+        ),
+        ...state.activities,
+      ],
+    );
+  }
+
+  /// Enables or disables a two-factor channel.
+  Future<void> setTwoFactor({
+    required TwoFactorChannel channel,
+    required bool enabled,
+  }) async {
+    await _simulate();
+    final String title = switch (channel) {
+      TwoFactorChannel.email =>
+        enabled
+            ? 'Email authentication enabled'
+            : 'Email authentication disabled',
+      TwoFactorChannel.sms =>
+        enabled ? 'SMS authentication enabled' : 'SMS authentication disabled',
+    };
+    state = state.copyWith(
+      emailTwoFactorActive: channel == TwoFactorChannel.email
+          ? enabled
+          : state.emailTwoFactorActive,
+      smsTwoFactorActive: channel == TwoFactorChannel.sms
+          ? enabled
+          : state.smsTwoFactorActive,
+      activities: [
+        _event(
+          title: title,
+          deviceInfo: 'Two-factor authentication updated',
+          statusBadge: 'Security update',
+          kind: SecurityActivityKind.twoFactor,
+        ),
+        ...state.activities,
+      ],
+    );
+  }
+
+  /// Links a Google/Apple account to this sign-in.
+  Future<void> connectProvider(LinkedProvider provider) async {
+    await _simulate();
+    state = state.copyWith(
+      googleLinked: provider == LinkedProvider.google
+          ? true
+          : state.googleLinked,
+      appleLinked: provider == LinkedProvider.apple ? true : state.appleLinked,
+      activities: [
+        _event(
+          title: '${provider.label} Account Linked',
+          deviceInfo: state.accountEmail.isEmpty
+              ? 'Connected for sign-in'
+              : '${state.accountEmail} connected for sign-in',
+          statusBadge: 'Success',
+          location: 'Active',
+          kind: SecurityActivityKind.providerLink,
+        ),
+        ...state.activities,
+      ],
+    );
+  }
+
+  /// Unlinks a Google/Apple account. Callers must guard
+  /// [SecurityState.canUnlinkProvider] first — an account always keeps at
+  /// least one sign-in method.
+  Future<void> disconnectProvider(LinkedProvider provider) async {
+    await _simulate();
+    state = state.copyWith(
+      googleLinked: provider == LinkedProvider.google
+          ? false
+          : state.googleLinked,
+      appleLinked: provider == LinkedProvider.apple ? false : state.appleLinked,
+      activities: [
+        _event(
+          title: '${provider.label} Account Unlinked',
+          deviceInfo: 'Sign-in with ${provider.label} removed',
+          statusBadge: 'Success',
+          location: 'Removed',
+          kind: SecurityActivityKind.providerLink,
+        ),
+        ...state.activities,
+      ],
     );
   }
 }

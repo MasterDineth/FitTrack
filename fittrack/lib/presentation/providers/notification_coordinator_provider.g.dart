@@ -63,7 +63,7 @@ final class NotificationCoordinatorProvider
 }
 
 String _$notificationCoordinatorHash() =>
-    r'de07f36f1954b11b0a75d2da16431fdc9c5aa336';
+    r'900382d2f13d28cbe74fdab51c1242b3aab7b84d';
 
 /// Orchestrates all device notifications.
 ///

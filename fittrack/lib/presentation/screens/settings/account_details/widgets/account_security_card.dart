@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fittrack/presentation/providers/security_provider.dart';
 import 'package:fittrack/presentation/screens/dashboard/widgets/ft_pressable.dart';
 import 'package:fittrack/presentation/theme/ft_glass.dart';
 
 /// Password & Security Navigation Card for Account Details screen.
-class AccountSecurityCard extends StatelessWidget {
+class AccountSecurityCard extends ConsumerWidget {
   const AccountSecurityCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = context.isDark;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool hasPassword = ref.watch(
+      securityProvider.select((s) => s.hasPassword),
+    );
+    final bool twoFactorActive = ref.watch(
+      securityProvider.select(
+        (s) => s.emailTwoFactorActive || s.smsTwoFactorActive,
+      ),
+    );
+    final bool isDark = context.isDark;
     final ink = context.ftInk;
     final muted = context.ftMuted;
     final primary = context.ftPrimary;
@@ -57,8 +67,10 @@ class AccountSecurityCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 1.5),
+                  // Derived from the real security state — never fabricated.
                   Text(
-                    'Last changed Jul 2, 2026 · Two-factor active',
+                    '${hasPassword ? 'Password set' : 'No password set'} \u00b7 '
+                    '${twoFactorActive ? '2FA on' : '2FA off'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

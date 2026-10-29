@@ -42,9 +42,10 @@ class _FtPrimaryButtonState extends State<FtPrimaryButton>
       upperBound: 1.0,
       value: 1.0,
     );
-    _scaleAnim = Tween<double>(begin: 1.0, end: 0.97).animate(
-      CurvedAnimation(parent: _scaleController, curve: Curves.easeOut),
-    );
+    _scaleAnim = Tween<double>(
+      begin: 1.0,
+      end: 0.97,
+    ).animate(CurvedAnimation(parent: _scaleController, curve: Curves.easeOut));
   }
 
   @override
@@ -77,10 +78,7 @@ class _FtPrimaryButtonState extends State<FtPrimaryButton>
             color: widget.backgroundColor,
             gradient: widget.backgroundColor == null
                 ? LinearGradient(
-                    colors: [
-                      primary,
-                      primary.withValues(alpha: 0.85),
-                    ],
+                    colors: [primary, primary.withValues(alpha: 0.85)],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   )
@@ -109,13 +107,20 @@ class _FtPrimaryButtonState extends State<FtPrimaryButton>
               : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      widget.label,
-                      style: TextStyle(
-                        color: onPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.2,
+                    // Flexible + ellipsis: the label shrinks instead of
+                    // overflowing the fixed-width button when the system text
+                    // scale (or a long translation) makes it wider.
+                    Flexible(
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: onPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                        ),
                       ),
                     ),
                     if (widget.trailingIcon != null) ...[
