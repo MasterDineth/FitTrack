@@ -8,12 +8,30 @@ part of 'security_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// In-memory mock backend for the Password & Security screen.
+///
+/// TODO(task2): replace every method with a call against the Firebase-backed
+/// repository defined in `docs/backend-plan/` (password change with email
+/// verification code, 2FA enrollment, provider link/unlink, activity log in
+/// Firestore).
 
 @ProviderFor(SecurityNotifier)
 final securityProvider = SecurityNotifierProvider._();
 
+/// In-memory mock backend for the Password & Security screen.
+///
+/// TODO(task2): replace every method with a call against the Firebase-backed
+/// repository defined in `docs/backend-plan/` (password change with email
+/// verification code, 2FA enrollment, provider link/unlink, activity log in
+/// Firestore).
 final class SecurityNotifierProvider
     extends $NotifierProvider<SecurityNotifier, SecurityState> {
+  /// In-memory mock backend for the Password & Security screen.
+  ///
+  /// TODO(task2): replace every method with a call against the Firebase-backed
+  /// repository defined in `docs/backend-plan/` (password change with email
+  /// verification code, 2FA enrollment, provider link/unlink, activity log in
+  /// Firestore).
   SecurityNotifierProvider._()
     : super(
         from: null,
@@ -41,7 +59,14 @@ final class SecurityNotifierProvider
   }
 }
 
-String _$securityNotifierHash() => r'4c2f3ffa4911644da52b067d5c58b00e2c15a623';
+String _$securityNotifierHash() => r'c5292b06ef41b4336f6ccff39e6ecca680e6d103';
+
+/// In-memory mock backend for the Password & Security screen.
+///
+/// TODO(task2): replace every method with a call against the Firebase-backed
+/// repository defined in `docs/backend-plan/` (password change with email
+/// verification code, 2FA enrollment, provider link/unlink, activity log in
+/// Firestore).
 
 abstract class _$SecurityNotifier extends $Notifier<SecurityState> {
   SecurityState build();

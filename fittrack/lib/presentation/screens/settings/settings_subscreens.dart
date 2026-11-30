@@ -1,7 +1,7 @@
 export '../profile_screen.dart';
 export 'account_details_screen.dart';
 export 'security_app_lock_screen.dart';
-export 'password_security_screen.dart';
+export 'password_security/password_security_screen.dart';
 export 'appearance_settings_screen.dart';
 export 'notifications_settings_screen.dart';
 export 'data_management_screen.dart';

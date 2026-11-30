@@ -42,7 +42,7 @@ final class ActiveWorkoutNotifierProvider
 }
 
 String _$activeWorkoutNotifierHash() =>
-    r'3487e729696dcf1696ce38062d63d24c7a8eb23c';
+    r'db7a8ffce2938ae47d57ae8e8b58a390dbd9af97';
 
 abstract class _$ActiveWorkoutNotifier extends $Notifier<ActiveWorkoutState> {
   ActiveWorkoutState build();

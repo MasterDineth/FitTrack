@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../router/app_router.dart';
 
+import 'notification_settings_provider.dart';
+
 part 'notifications_provider.g.dart';
 
 /// Notification category types across FitTrack.
@@ -11,6 +13,12 @@ enum FtNotificationType {
   pr,
   strain,
   habit,
+  // Phase 2 additions
+  workoutComplete,
+  restOver,
+  reminder,
+  summary,
+  system,
 }
 
 /// Immutable notification model representing an in-app alert or feed entry.
@@ -83,8 +91,8 @@ class NotificationShadeState {
 }
 
 /// Manages the active notification item for the in-header Dynamic Island morph.
-/// Drives the 2.0s auto-collapse countdown (Timer). Cancel timer in ref.onDispose.
-/// Cleared on user dismissal or shade open.
+/// Drives auto-collapse countdown (Timer) based on user's bannerDurationSeconds setting (defaults to 2s).
+/// Cancel timer in ref.onDispose. Cleared on user dismissal or shade open.
 @Riverpod(keepAlive: true)
 class NotificationIsland extends _$NotificationIsland {
   Timer? _autoCollapseTimer;
@@ -100,7 +108,13 @@ class NotificationIsland extends _$NotificationIsland {
   void show(FtNotificationItem item) {
     _autoCollapseTimer?.cancel();
     state = item;
-    _autoCollapseTimer = Timer(const Duration(milliseconds: 2000), () {
+    int seconds = 2;
+    try {
+      final s = ref.read(notificationSettingsNotifierProvider);
+      seconds = s.bannerDurationSeconds;
+    } catch (_) {}
+    final durationMs = (seconds > 0 ? seconds : 2) * 1000;
+    _autoCollapseTimer = Timer(Duration(milliseconds: durationMs), () {
       collapse();
     });
   }
@@ -242,6 +256,15 @@ class NotificationFeed extends _$NotificationFeed {
       return;
     }
 
+    bool inAppBanners = true;
+    try {
+      inAppBanners =
+          ref.read(notificationSettingsNotifierProvider).inAppBanners;
+    } catch (_) {}
+    if (!inAppBanners) {
+      return;
+    }
+
     if (_isRouteSuppressed(ref)) {
       return;
     }
@@ -294,6 +317,33 @@ class NotificationFeed extends _$NotificationFeed {
           title: 'Habit Reminder:',
           body: 'Post-workout 35g Whey + 5g Creatine due',
         );
+      case FtNotificationType.workoutComplete:
+        pushNotification(
+          type: FtNotificationType.workoutComplete,
+          title: 'Workout complete',
+          body: 'Tap to view your session summary',
+        );
+      case FtNotificationType.restOver:
+        pushNotification(
+          type: FtNotificationType.restOver,
+          title: 'Rest over',
+          body: 'Time for your next set',
+        );
+      case FtNotificationType.reminder:
+        pushNotification(
+          type: FtNotificationType.reminder,
+          title: 'Workout reminder',
+          body: "Time to train 💪",
+        );
+      case FtNotificationType.summary:
+        pushNotification(
+          type: FtNotificationType.summary,
+          title: 'Weekly recap',
+          body: "Here's your week at a glance",
+        );
+      case FtNotificationType.system:
+        // System notifications are informational; no in-app feed entry.
+        break;
     }
   }
 

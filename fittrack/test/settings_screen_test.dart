@@ -41,7 +41,7 @@ void main() {
     // 4. Section Items & Subtitles
     expect(find.text('Account Details'), findsOneWidget);
     expect(find.text('Security & Privacy'), findsOneWidget);
-    expect(find.text('Password & Authentication'), findsOneWidget);
+    expect(find.text('Password & Security'), findsOneWidget);
     expect(find.text('Workout Preferences'), findsOneWidget);
     expect(find.text('Units & Equipment'), findsOneWidget);
     expect(find.text('Appearance & Display'), findsOneWidget);

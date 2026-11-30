@@ -14,6 +14,10 @@ _SecurityActivity _$SecurityActivityFromJson(Map<String, dynamic> json) =>
       deviceInfo: json['deviceInfo'] as String,
       location: json['location'] as String,
       statusBadge: json['statusBadge'] as String,
+      kind:
+          $enumDecodeNullable(_$SecurityActivityKindEnumMap, json['kind']) ??
+          SecurityActivityKind.passwordChange,
+      platform: json['platform'] as String?,
     );
 
 Map<String, dynamic> _$SecurityActivityToJson(_SecurityActivity instance) =>
@@ -24,4 +28,13 @@ Map<String, dynamic> _$SecurityActivityToJson(_SecurityActivity instance) =>
       'deviceInfo': instance.deviceInfo,
       'location': instance.location,
       'statusBadge': instance.statusBadge,
+      'kind': _$SecurityActivityKindEnumMap[instance.kind]!,
+      'platform': instance.platform,
     };
+
+const _$SecurityActivityKindEnumMap = {
+  SecurityActivityKind.passwordChange: 'passwordChange',
+  SecurityActivityKind.deviceLogin: 'deviceLogin',
+  SecurityActivityKind.providerLink: 'providerLink',
+  SecurityActivityKind.twoFactor: 'twoFactor',
+};

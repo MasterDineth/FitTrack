@@ -144,13 +144,13 @@ class _StaticSettingsSectionsList extends StatelessWidget {
           trailingPreviewColor: isSecurityOn ? context.ftPrimary : context.ftMuted,
           onTap: () => context.push('/settings/security'),
         ),
-      if (matches('Password & Authentication', 'Change password, sessions'))
+      if (matches('Password & Security', 'Passwords, 2FA & linked accounts'))
         SettingsTileRow(
           icon: Icons.lock_outline_rounded,
           iconBgColor: const Color(0xFFF3E8FF),
           iconColor: const Color(0xFF9333EA),
-          title: 'Password & Authentication',
-          subtitle: 'Change password, sessions',
+          title: 'Password & Security',
+          subtitle: 'Passwords, 2FA & linked accounts',
           onTap: () => context.push('/settings/password'),
         ),
     ];
