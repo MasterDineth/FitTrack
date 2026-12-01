@@ -38,14 +38,14 @@ class SettingsGroupCard extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20.0),
+      padding: const EdgeInsets.only(bottom: 14.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           // Section header label: uppercase, tracked, bold
           Padding(
-            padding: const EdgeInsets.only(left: 4.0, bottom: 8.0),
+            padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
             child: Text(
               title,
               style: TextStyle(

@@ -81,17 +81,21 @@ class HardwareDefaultsCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              Row(
                 children: [
-                  for (final option in _barbellOptions)
-                    _HardwareChip(
-                      label: _formatWeightLabel(option, isMetric),
-                      isSelected: (barbellWeight - option.kg).abs() < 0.01,
-                      semanticPrefix: 'Standard Barbell',
-                      onTap: () => notifier.setBarbellWeight(option.kg),
+                  for (int i = 0; i < _barbellOptions.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Expanded(
+                      child: _HardwareChip(
+                        label: _formatWeightLabel(_barbellOptions[i], isMetric),
+                        isSelected:
+                            (barbellWeight - _barbellOptions[i].kg).abs() < 0.01,
+                        semanticPrefix: 'Standard Barbell',
+                        onTap: () =>
+                            notifier.setBarbellWeight(_barbellOptions[i].kg),
+                      ),
                     ),
+                  ],
                 ],
               ),
               const SizedBox(height: 14),
@@ -105,17 +109,20 @@ class HardwareDefaultsCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              Row(
                 children: [
-                  for (final option in _ezBarOptions)
-                    _HardwareChip(
-                      label: _formatWeightLabel(option, isMetric),
-                      isSelected: (ezBarWeight - option.kg).abs() < 0.01,
-                      semanticPrefix: 'EZ-Curl Bar',
-                      onTap: () => notifier.setEzBarWeight(option.kg),
+                  for (int i = 0; i < _ezBarOptions.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Expanded(
+                      child: _HardwareChip(
+                        label: _formatWeightLabel(_ezBarOptions[i], isMetric),
+                        isSelected:
+                            (ezBarWeight - _ezBarOptions[i].kg).abs() < 0.01,
+                        semanticPrefix: 'EZ-Curl Bar',
+                        onTap: () => notifier.setEzBarWeight(_ezBarOptions[i].kg),
+                      ),
                     ),
+                  ],
                 ],
               ),
             ],
@@ -155,10 +162,8 @@ class _HardwareChip extends StatelessWidget {
         },
         pressedScale: 0.96,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          constraints: const BoxConstraints(minHeight: 48),
           child: Center(
-            widthFactor: 1.0,
-            heightFactor: 1.0,
             child: GlassSurface(
               tier: FtGlassTier.glass2,
               radius: FtGlassTheme.radiusTiles,
@@ -166,12 +171,13 @@ class _HardwareChip extends StatelessWidget {
               borderTint: isSelected ? primary : null,
               padding: const EdgeInsets.all(1),
               child: AnimatedContainer(
+                width: double.infinity,
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
                     : const Duration(milliseconds: 160),
                 curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 6,
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
@@ -182,16 +188,19 @@ class _HardwareChip extends StatelessWidget {
                       ? primary.withValues(alpha: isDark ? 0.30 : 0.16)
                       : Colors.transparent,
                 ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: isSelected
-                        ? (isDark ? context.ftPrimaryLight : primary)
-                        : context.ftInk,
+                alignment: Alignment.center,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? (isDark ? context.ftPrimaryLight : primary)
+                          : context.ftInk,
+                    ),
                   ),
                 ),
               ),

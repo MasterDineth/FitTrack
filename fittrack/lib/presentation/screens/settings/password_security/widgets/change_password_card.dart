@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../providers/notifications_provider.dart';
 import '../../../../providers/security_provider.dart';
 import '../../../../theme/ft_glass.dart';
 import '../../../../widgets/ft_primary_button.dart';
@@ -46,8 +47,10 @@ class _ChangePasswordCardState extends ConsumerState<ChangePasswordCard> {
   }
 
   void _showSnack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    showInAppIslandToast(
+      context,
+      title: 'Password security',
+      body: message,
     );
   }
 

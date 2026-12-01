@@ -161,6 +161,34 @@ void main() {
         expect(find.text('12.5 kg'), findsOneWidget);
         expect(find.text('5.0 kg'), findsOneWidget);
 
+        // Verify all 4 Standard Barbell chips sit on a single horizontal row
+        final barbellLabels = ['20.0 kg', '15.0 kg', '25.0 kg', '10.0 kg'];
+        final barbellRects = [
+          for (int i = 0; i < barbellLabels.length; i++)
+            tester.getRect(
+              find
+                  .ancestor(
+                    of: i == 3
+                        ? find.text(barbellLabels[i]).first
+                        : find.text(barbellLabels[i]),
+                    matching: find.byType(GlassSurface),
+                  )
+                  .first,
+            ),
+        ];
+        for (int i = 0; i < barbellRects.length; i++) {
+          expect(
+            (barbellRects[i].center.dy - barbellRects[0].center.dy).abs(),
+            lessThan(1.0),
+          );
+          if (i > 0) {
+            expect(
+              barbellRects[i].left,
+              greaterThanOrEqualTo(barbellRects[i - 1].right),
+            );
+          }
+        }
+
         expect(find.text('GYM EQUIPMENT PROFILE'), findsOneWidget);
         expect(find.text('Full Commercial Gym'), findsOneWidget);
         expect(find.text('Home Gym / Power Rack'), findsOneWidget);

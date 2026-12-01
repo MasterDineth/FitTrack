@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:ui';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../router/app_router.dart';
 
@@ -374,4 +375,28 @@ class NotificationFeed extends _$NotificationFeed {
 @Riverpod(keepAlive: true)
 int unreadNotificationCount(Ref ref) {
   return ref.watch(notificationFeedProvider).length;
+}
+
+/// Shows an ephemeral in-app notification via the header Dynamic Island
+/// instead of a legacy bottom SnackBar toast.
+void showInAppIslandToast(
+  BuildContext context, {
+  required String title,
+  required String body,
+  FtNotificationType type = FtNotificationType.system,
+}) {
+  try {
+    final container = ProviderScope.containerOf(context, listen: false);
+    container.read(notificationIslandProvider.notifier).show(
+          FtNotificationItem(
+            id: 'island-${DateTime.now().microsecondsSinceEpoch}',
+            type: type,
+            title: title,
+            body: body,
+            timestamp: DateTime.now(),
+          ),
+        );
+  } catch (_) {
+    // Graceful no-op in isolated widget tests without a ProviderScope.
+  }
 }

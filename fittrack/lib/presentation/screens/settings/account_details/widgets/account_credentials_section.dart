@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fittrack/domain/entities/user_profile.dart';
+import 'package:fittrack/presentation/providers/notifications_provider.dart';
 import 'package:fittrack/presentation/screens/dashboard/widgets/ft_pressable.dart';
 import 'package:fittrack/presentation/theme/ft_glass.dart';
 
@@ -249,16 +250,10 @@ class AccountCredentialsSection extends StatelessWidget {
               ),
               FtPressable(
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text(
-                        'Contacting support at support@fittrack.io',
-                        style: TextStyle(fontFamily: FtText.fontFamily),
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                    ),
+                  showInAppIslandToast(
+                    context,
+                    title: 'Support',
+                    body: 'Contacting support at support@fittrack.io',
                   );
                 },
                 child: Text(

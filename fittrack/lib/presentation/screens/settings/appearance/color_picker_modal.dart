@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../providers/notifications_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../theme/ft_glass.dart';
 import '../../dashboard/widgets/ft_pressable.dart';
@@ -95,23 +96,11 @@ class _ColorPickerModalState extends ConsumerState<ColorPickerModal> {
     ref.read(themeNotifierProvider.notifier).setAccentColor(colorToApply);
     HapticFeedback.lightImpact();
     Navigator.of(context).pop();
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger != null) {
-      try {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Custom accent applied: ${_colorToHex(colorToApply)}',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      } on Object catch (_) {
-        // Ignored if test tree lacks active Scaffold
-      }
-    }
+    showInAppIslandToast(
+      context,
+      title: 'Accent updated',
+      body: 'Custom accent applied: ${_colorToHex(colorToApply)}',
+    );
   }
 
   @override

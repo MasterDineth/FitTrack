@@ -35,7 +35,7 @@ class SettingsTileRow extends StatelessWidget {
         splashColor: context.ftPrimary.withValues(alpha: 0.12),
         highlightColor: context.ftPrimary.withValues(alpha: 0.06),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 11.0),
           child: Row(
             children: [
               // 38x38 Rounded icon container with calibrated Stitch tint & border
@@ -79,12 +79,12 @@ class SettingsTileRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.2,
                         color: context.ftInk,
-                        height: 1.2,
+                        height: 1.25,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       subtitle,
                       style: TextStyle(
@@ -92,9 +92,9 @@ class SettingsTileRow extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                         color: context.ftMuted,
-                        height: 1.2,
+                        height: 1.3,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],

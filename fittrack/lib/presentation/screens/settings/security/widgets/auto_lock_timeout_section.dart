@@ -39,7 +39,7 @@ class AutoLockTimeoutSection extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4.0, bottom: 8.0),
+          padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
           child: Text(
             'AUTO-LOCK TIMEOUT',
             style: TextStyle(
@@ -52,7 +52,7 @@ class AutoLockTimeoutSection extends ConsumerWidget {
         ),
         FtSettingsCard(
           radius: FtGlassTheme.radiusCards,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -65,9 +65,9 @@ class AutoLockTimeoutSection extends ConsumerWidget {
                   color: context.ftInk,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
-                'Choose grace period between supersets',
+                'How long before the app locks again',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,

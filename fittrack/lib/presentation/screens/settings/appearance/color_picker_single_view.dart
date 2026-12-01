@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../providers/notifications_provider.dart';
 import '../../../theme/ft_glass.dart';
 import '../../dashboard/widgets/ft_pressable.dart';
 
@@ -174,12 +175,10 @@ class ColorPickerSingleView extends StatelessWidget {
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: currentHex));
                   HapticFeedback.lightImpact();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Copied $currentHex to clipboard'),
-                      duration: const Duration(seconds: 1),
-                      behavior: SnackBarBehavior.floating,
-                    ),
+                  showInAppIslandToast(
+                    context,
+                    title: 'Copied hex',
+                    body: 'Copied $currentHex to clipboard',
                   );
                 },
                 pressedScale: 0.92,

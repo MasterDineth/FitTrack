@@ -259,10 +259,11 @@ void main() {
       await tester.tap(find.text('forgot?'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      await tester.pumpAndSettle();
 
       expect(
-        find.text('Password reset link sent to dineth.athlete@example.com.'),
+        find.text(
+          'Password reset link sent to dineth.athlete@example.com.',
+        ),
         findsOneWidget,
       );
       await _letSnackbarsClose(tester);
@@ -314,11 +315,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400)); // exit animation
       expect(find.byType(OtpDigitBox), findsNothing); // countdown disposed
 
-      // Snackbars are queued: the earlier "A new code was sent." snack must
-      // run its 4s auto-dismiss before the success snack enters the tree.
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
       expect(find.text('Password updated.'), findsOneWidget);
+      await _letSnackbarsClose(tester);
       expect(container.read(securityProvider).hasPassword, isTrue);
       expect(
         container.read(securityProvider).activities.first.title,
@@ -375,8 +373,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(OtpDigitBox), findsNothing);
 
-      await tester.pumpAndSettle();
       expect(find.text('Password created.'), findsOneWidget);
+      await _letSnackbarsClose(tester);
       expect(container.read(securityProvider).hasPassword, isTrue);
       expect(find.text('Password Created'), findsOneWidget);
       expect(find.text('1 Event'), findsOneWidget);
@@ -460,7 +458,6 @@ void main() {
       await tester.tap(find.text('Sign in with Apple'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      await tester.pumpAndSettle();
 
       expect(container.read(securityProvider).appleLinked, isTrue);
       expect(find.text('Connect'), findsNothing);
@@ -487,10 +484,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
 
       expect(container.read(securityProvider).emailTwoFactorActive, isFalse);
-      expect(find.text('Email authentication turned off.'), findsOneWidget);
+      expect(
+        find.text('Email authentication turned off.'),
+        findsOneWidget,
+      );
       expect(find.text('Enable'), findsOneWidget); // row chip flipped
       expect(find.text('Email authentication disabled'), findsOneWidget);
       expect(find.text('5 Events'), findsOneWidget);

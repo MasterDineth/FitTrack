@@ -1,23 +1,16 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../providers/theme_provider.dart';
+
+import '../../providers/notifications_provider.dart';
 import '../../providers/workout_settings_provider.dart';
 import '../../theme/ft_glass.dart';
+import '../ft_primary_button.dart';
 import '../glass_surface.dart';
+import '../../screens/dashboard/widgets/ft_pressable.dart';
 import 'modal_backdrop_helper.dart';
 
-/// Shows the redesigned Default Rest Timer Custom Editor Modal matching Stitch ID: 5cd20eedda454e3a9b5d58d5f14d9383.
-///
-/// Features:
-/// - Smooth full-screen backdrop blur and dark scrim via [showBlurBottomSheet]
-/// - Dynamic theming linked to [themeNotifierProvider] & [Theme.of(context).colorScheme.primary]
-/// - Live circular ring gauge with total seconds readout
-/// - Minute (+/- 1m) & Second (+/- 5s) ergonomic stepper controls
-/// - Quick +/-15s and +/-30s nudge chips
-/// - 8 Quick Presets in compact rows with active state highlight and glowing dot
-/// - Contextual hypertrophy/strength coaching science card
-/// - Sticky primary Save and Cancel actions
+/// Shows the simplified frosted glass Default Rest Timer editor sheet.
 Future<void> showDefaultRestTimerModal(BuildContext context) async {
   await showBlurBottomSheet<void>(
     context: context,
@@ -33,12 +26,10 @@ class _DefaultRestTimerSheet extends ConsumerStatefulWidget {
       _DefaultRestTimerSheetState();
 }
 
-class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
-    with SingleTickerProviderStateMixin {
+class _DefaultRestTimerSheetState
+    extends ConsumerState<_DefaultRestTimerSheet> {
   late int _minutes;
   late int _seconds;
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseAnimation;
 
   static const List<String> _presets = [
     '00:30',
@@ -56,36 +47,6 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
     super.initState();
     final currentState = ref.read(workoutSettingsProvider);
     _parseTimer(currentState.defaultRestTimer);
-
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-
-    _pulseAnimation = Tween<double>(begin: 0.6, end: 1.0).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final tickerEnabled = TickerMode.valuesOf(context).enabled;
-    if (disableAnimations || !tickerEnabled) {
-      if (_pulseController.isAnimating) {
-        _pulseController.stop();
-      }
-      _pulseController.value = 1.0;
-    } else if (!_pulseController.isAnimating) {
-      _pulseController.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
   }
 
   void _parseTimer(String timer) {
@@ -108,7 +69,7 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
   int get _totalSeconds => (_minutes * 60) + _seconds;
 
   void _setTotalSeconds(int totalSecs) {
-    final clamped = totalSecs.clamp(5, 900); // 5s to 15m
+    final clamped = totalSecs.clamp(5, 900);
     setState(() {
       _minutes = clamped ~/ 60;
       _seconds = clamped % 60;
@@ -116,24 +77,23 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
   }
 
   void _adjustMinutes(int delta) {
+    HapticFeedback.selectionClick();
     _setTotalSeconds(_totalSeconds + (delta * 60));
   }
 
   void _adjustSeconds(int delta) {
+    HapticFeedback.selectionClick();
     _setTotalSeconds(_totalSeconds + delta);
   }
 
   void _selectPreset(String preset) {
-    final parts = preset.split(':');
-    if (parts.length == 2) {
-      setState(() {
-        _minutes = int.tryParse(parts[0]) ?? 1;
-        _seconds = int.tryParse(parts[1]) ?? 30;
-      });
-    }
+    HapticFeedback.selectionClick();
+    _parseTimer(preset);
+    setState(() {});
   }
 
   void _resetToDefault() {
+    HapticFeedback.selectionClick();
     setState(() {
       _minutes = 1;
       _seconds = 30;
@@ -145,187 +105,117 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
     await ref
         .read(workoutSettingsProvider.notifier)
         .setDefaultRestTimer(formatted);
-    if (mounted) {
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          content: Text(
-            'Default rest timer updated to $formatted',
-            style: const TextStyle(
-              fontFamily: 'Plus Jakarta Sans',
-              fontWeight: FontWeight.w600,
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    try {
+      ref.read(notificationIslandProvider.notifier).show(
+            FtNotificationItem(
+              id: 'rest-timer-${DateTime.now().millisecondsSinceEpoch}',
+              type: FtNotificationType.system,
+              title: 'Rest timer updated',
+              body: 'Default rest set to $formatted',
+              timestamp: DateTime.now(),
             ),
-          ),
-        ),
-      );
-    }
+          );
+    } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isLight = !context.isDark;
+    final isDark = context.isDark;
     final primary = context.ftPrimary;
     final ink = context.ftInk;
     final muted = context.ftMuted;
-    final themeSettings = ref.watch(themeNotifierProvider);
-    final enableTransparency = themeSettings.enableGlassTransparency;
-    final glass2Spec = FtGlassTheme.specFor(
-      FtGlassTier.glass2,
-      context,
-      enableTransparency,
-    );
-
-    final cardBg = glass2Spec.fill;
-    final subCardBg = context.isDark
-        ? Colors.white.withValues(alpha: enableTransparency ? 0.05 : 0.08)
-        : primary.withValues(alpha: 0.05);
-    final buttonBg = context.isDark
-        ? Colors.white.withValues(alpha: enableTransparency ? 0.09 : 0.12)
-        : Colors.white.withValues(alpha: enableTransparency ? 0.72 : 1.0);
-    final borderColor = glass2Spec.border;
-
-    final currentSavedTimer = ref.watch(
-      workoutSettingsProvider.select((s) => s.defaultRestTimer),
-    );
-
+    final dividerColor = isDark
+        ? Colors.white.withValues(alpha: 0.10)
+        : primary.withValues(alpha: 0.10);
     final screenHeight = MediaQuery.sizeOf(context).height;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: 440,
-          maxHeight: screenHeight * 0.90,
+          maxWidth: 420,
+          maxHeight: screenHeight * 0.86,
         ),
         child: GlassSurface(
           tier: FtGlassTier.glassFloating,
-          radius: 32,
+          radius: 28,
           backdrop: GlassBackdrop.live,
           padding: EdgeInsets.zero,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ── Drag Handle & Header ──────────────────────────────────────
+              // Header
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 14, 20, 14),
+                padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
                 child: Column(
                   children: [
-                    // Top drag bar
                     Container(
-                      width: 48,
-                      height: 5,
+                      width: 44,
+                      height: 4,
                       decoration: BoxDecoration(
                         color: muted.withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      'Default Rest Timer',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.3,
-                                        color: ink,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  // Live current indicator pill
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: primary.withValues(
-                                        alpha: isLight ? 0.12 : 0.20,
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: primary.withValues(alpha: 0.35),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        FadeTransition(
-                                          opacity: _pulseAnimation,
-                                          child: Container(
-                                            width: 6,
-                                            height: 6,
-                                            decoration: BoxDecoration(
-                                              color: primary,
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          'Current: $currentSavedTimer',
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            color: primary,
-                                            letterSpacing: 0.4,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
                               Text(
-                                'Customize automatic recovery countdown between sets.',
+                                'Default Rest Timer',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                  color: ink,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Set your default rest time between sets',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 12,
+                                  fontWeight: FontWeight.w500,
                                   color: muted,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        // Close 'X' Button
+                        const SizedBox(width: 8),
                         Semantics(
                           button: true,
                           label: 'Close',
-                          child: InkWell(
+                          child: FtPressable(
                             onTap: () => Navigator.of(context).pop(),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                color: subCardBg,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: borderColor),
-                              ),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 16,
-                                color: muted,
+                            pressedScale: 0.92,
+                            child: SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Center(
+                                child: GlassSurface(
+                                  tier: FtGlassTier.glass2,
+                                  radius: 18,
+                                  width: 36,
+                                  height: 36,
+                                  shadow: false,
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: muted,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -335,787 +225,201 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
                   ],
                 ),
               ),
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: borderColor,
-              ),
+              Divider(height: 1, thickness: 1, color: dividerColor),
 
-          // ── Scrollable Body ───────────────────────────────────────────────
-          Expanded(
-            child: ListView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              children: [
-                // ── 1. Custom Timer Hero Card ───────────────────────────────
-                Container(
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: borderColor),
-                    boxShadow: isLight
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x080F172A),
-                              blurRadius: 16,
-                              offset: Offset(0, 4),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Stack(
+              // Body
+              Flexible(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Ambient corner accent glow
-                      Positioned(
-                        top: -20,
-                        right: -20,
-                        child: Container(
-                          width: 100,
-                          height: 100,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: colorScheme.primary.withValues(alpha: 0.12),
-                          ),
-                        ),
-                      ),
-                      Padding(
+                      // Digital Timer Card
+                      GlassSurface(
+                        tier: FtGlassTier.glass2,
+                        radius: FtGlassTheme.radiusCards,
+                        shadow: false,
                         padding: const EdgeInsets.all(16),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Upper Row: Circular gauge, Digital Readout, Reset
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                // Circular Gauge
-                                SizedBox(
-                                  width: 60,
-                                  height: 60,
-                                  child: CustomPaint(
-                                    painter: _TimerGaugePainter(
-                                      progress: (_totalSeconds / 180.0)
-                                          .clamp(0.0, 1.0),
-                                      trackColor: isLight
-                                          ? const Color(0xFFF1F5F9)
-                                          : const Color(0xFF2A3444),
-                                      progressColor: colorScheme.primary,
-                                    ),
-                                    child: Center(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.timer_outlined,
-                                            size: 16,
-                                            color: colorScheme.primary,
-                                          ),
-                                          const SizedBox(height: 1),
-                                          Text(
-                                            '${_totalSeconds}s',
-                                            style: TextStyle(
-                                              fontFamily: 'Plus Jakarta Sans',
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.w800,
-                                              color: colorScheme.onSurfaceVariant,
-                                            ),
-                                          ),
+                                const SizedBox(width: 40),
+                                Expanded(
+                                  child: Center(
+                                    child: Text(
+                                      _formattedTime,
+                                      style: TextStyle(
+                                        fontSize: 42,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -1.0,
+                                        color: ink,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
                                         ],
                                       ),
                                     ),
                                   ),
                                 ),
-
-                                // Big Digital Readout Display
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    // Minutes
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          _minutes.toString().padLeft(2, '0'),
-                                          style: TextStyle(
-                                            fontFamily: 'Plus Jakarta Sans',
-                                            fontSize: 42,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: -1,
-                                            color: colorScheme.onSurface,
-                                          ),
-                                        ),
-                                        Text(
-                                          'MIN',
-                                          style: TextStyle(
-                                            fontFamily: 'Plus Jakarta Sans',
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.8,
-                                            color: colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        left: 6,
-                                        right: 6,
-                                        bottom: 14,
-                                      ),
-                                      child: Text(
-                                        ':',
-                                        style: TextStyle(
-                                          fontFamily: 'Plus Jakarta Sans',
-                                          fontSize: 34,
-                                          fontWeight: FontWeight.w800,
-                                          color: colorScheme.primary,
-                                        ),
-                                      ),
-                                    ),
-                                    // Seconds
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          _seconds.toString().padLeft(2, '0'),
-                                          style: TextStyle(
-                                            fontFamily: 'Plus Jakarta Sans',
-                                            fontSize: 42,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: -1,
-                                            color: colorScheme.onSurface,
-                                          ),
-                                        ),
-                                        Text(
-                                          'SEC',
-                                          style: TextStyle(
-                                            fontFamily: 'Plus Jakarta Sans',
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.8,
-                                            color: colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-
-                                // Reset to default button
                                 Tooltip(
                                   message: 'Reset to 01:30',
-                                  child: InkWell(
+                                  child: FtPressable(
                                     onTap: _resetToDefault,
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Container(
-                                      width: 34,
-                                      height: 34,
-                                      decoration: BoxDecoration(
-                                        color: isLight
-                                            ? const Color(0xFFF1F5F9)
-                                            : const Color(0xFF263140),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: borderColor,
+                                    pressedScale: 0.92,
+                                    child: SizedBox(
+                                      width: 40,
+                                      height: 40,
+                                      child: GlassSurface(
+                                        tier: FtGlassTier.glass2,
+                                        radius: 12,
+                                        shadow: false,
+                                        alignment: Alignment.center,
+                                        child: Icon(
+                                          Icons.rotate_left_rounded,
+                                          size: 18,
+                                          color: muted,
                                         ),
-                                      ),
-                                      child: Icon(
-                                        Icons.rotate_left_rounded,
-                                        size: 18,
-                                        color: colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
-                            Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: borderColor,
-                            ),
                             const SizedBox(height: 14),
-
-                            // Middle Row: Dedicated Steppers
                             Row(
                               children: [
-                                // Minutes Stepper
                                 Expanded(
-                                  child: Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: subCardBg,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(color: borderColor),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 4,
-                                            vertical: 2,
-                                          ),
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Text(
-                                                'MINUTES',
-                                                style: TextStyle(
-                                                  fontFamily:
-                                                      'Plus Jakarta Sans',
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w700,
-                                                  letterSpacing: 0.6,
-                                                  color: colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                              ),
-                                              Text(
-                                                '+/- 1m',
-                                                style: TextStyle(
-                                                  fontFamily:
-                                                      'Plus Jakarta Sans',
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: colorScheme
-                                                      .onSurfaceVariant
-                                                      .withValues(alpha: 0.7),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: _buildStepperButton(
-                                                context: context,
-                                                icon: Icons.remove_rounded,
-                                                buttonBg: buttonBg,
-                                                borderColor: borderColor,
-                                                onTap: () => _adjustMinutes(-1),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: _buildStepperButton(
-                                                context: context,
-                                                icon: Icons.add_rounded,
-                                                buttonBg: buttonBg,
-                                                borderColor: borderColor,
-                                                onTap: () => _adjustMinutes(1),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
+                                  child: _StepperBox(
+                                    label: 'MIN',
+                                    onMinus: () => _adjustMinutes(-1),
+                                    onPlus: () => _adjustMinutes(1),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-
-                                // Seconds Stepper (+/- 5s)
                                 Expanded(
-                                  child: Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: subCardBg,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(color: borderColor),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 4,
-                                            vertical: 2,
-                                          ),
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Text(
-                                                'SECONDS',
-                                                style: TextStyle(
-                                                  fontFamily:
-                                                      'Plus Jakarta Sans',
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w700,
-                                                  letterSpacing: 0.6,
-                                                  color: colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                              ),
-                                              Text(
-                                                '+/- 5s',
-                                                style: TextStyle(
-                                                  fontFamily:
-                                                      'Plus Jakarta Sans',
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: colorScheme.primary,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: _buildStepperButton(
-                                                context: context,
-                                                icon: Icons.remove_rounded,
-                                                buttonBg: buttonBg,
-                                                borderColor: borderColor,
-                                                onTap: () =>
-                                                    _adjustSeconds(-5),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: _buildStepperButton(
-                                                context: context,
-                                                icon: Icons.add_rounded,
-                                                buttonBg: buttonBg,
-                                                borderColor: borderColor,
-                                                onTap: () =>
-                                                    _adjustSeconds(5),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
+                                  child: _StepperBox(
+                                    label: 'SEC',
+                                    onMinus: () => _adjustSeconds(-5),
+                                    onPlus: () => _adjustSeconds(5),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 14),
-
-                            // Lower Row: Quick Delta Nudge Chips
-                            Container(
-                              padding: const EdgeInsets.only(top: 12),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  top: BorderSide(
-                                    color: borderColor,
-                                    width: 1,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                for (final delta in [-30, -15, 15, 30]) ...[
+                                  if (delta != -30) const SizedBox(width: 6),
                                   Expanded(
-                                    child: _buildNudgeChip(
-                                      context: context,
-                                      label: '-30s',
-                                      isPositive: false,
-                                      subCardBg: subCardBg,
-                                      borderColor: borderColor,
-                                      onTap: () => _adjustSeconds(-30),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: _buildNudgeChip(
-                                      context: context,
-                                      label: '-15s',
-                                      isPositive: false,
-                                      subCardBg: subCardBg,
-                                      borderColor: borderColor,
-                                      onTap: () => _adjustSeconds(-15),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: _buildNudgeChip(
-                                      context: context,
-                                      label: '+15s',
-                                      isPositive: true,
-                                      subCardBg: subCardBg,
-                                      borderColor: borderColor,
-                                      onTap: () => _adjustSeconds(15),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: _buildNudgeChip(
-                                      context: context,
-                                      label: '+30s',
-                                      isPositive: true,
-                                      subCardBg: subCardBg,
-                                      borderColor: borderColor,
-                                      onTap: () => _adjustSeconds(30),
+                                    child: _NudgeChip(
+                                      label: delta > 0
+                                          ? '+${delta}s'
+                                          : '${delta}s',
+                                      isPositive: delta > 0,
+                                      onTap: () => _adjustSeconds(delta),
                                     ),
                                   ),
                                 ],
-                              ),
+                              ],
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(height: 16),
+
+                      // Quick Presets
+                      Padding(
+                        padding: const EdgeInsets.only(left: 2, bottom: 8),
+                        child: Text(
+                          'QUICK PRESETS',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.55,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          for (int i = 0; i < 4; i++) ...[
+                            if (i > 0) const SizedBox(width: 6),
+                            Expanded(
+                              child: _PresetChip(
+                                label: _presets[i],
+                                isSelected: _presets[i] == _formattedTime,
+                                onTap: () => _selectPreset(_presets[i]),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (int i = 4; i < 8; i++) ...[
+                            if (i > 4) const SizedBox(width: 6),
+                            Expanded(
+                              child: _PresetChip(
+                                label: _presets[i],
+                                isSelected: _presets[i] == _formattedTime,
+                                onTap: () => _selectPreset(_presets[i]),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+              ),
 
-                // ── 2. Quick Presets Grid ───────────────────────────────────
-                Row(
+              // Footer
+              Container(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  MediaQuery.paddingOf(context).bottom + 12,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: dividerColor)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'QUICK PRESETS',
-                      style: TextStyle(
-                        fontFamily: 'Plus Jakarta Sans',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                    FtPrimaryButton(
+                      label: 'Save Rest Timer ($_formattedTime)',
+                      height: 48,
+                      onPressed: _handleSave,
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isLight
-                            ? const Color(0xFFE2E8F0)
-                            : const Color(0xFF222B38),
-                        borderRadius: BorderRadius.circular(10),
+                    const SizedBox(height: 6),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 36),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Text(
-                        '8',
+                        'Cancel',
                         style: TextStyle(
-                          fontFamily: 'Plus Jakarta Sans',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: muted,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                // Compact Presets: Row 1
-                Row(
-                  children: [
-                    for (int i = 0; i < 4; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildPresetCard(
-                          preset: _presets[i],
-                          cardBg: cardBg,
-                          borderColor: borderColor,
-                          colorScheme: colorScheme,
-                          isLight: isLight,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // Compact Presets: Row 2
-                Row(
-                  children: [
-                    for (int i = 4; i < 8; i++) ...[
-                      if (i > 4) const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildPresetCard(
-                          preset: _presets[i],
-                          cardBg: cardBg,
-                          borderColor: borderColor,
-                          colorScheme: colorScheme,
-                          isLight: isLight,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                // ── 3. Science Note Card ────────────────────────────────────
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(
-                      alpha: isLight ? 0.08 : 0.14,
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: colorScheme.primary.withValues(alpha: 0.25),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.lightbulb_rounded,
-                          size: 13,
-                          color: colorScheme.onPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: RichText(
-                          text: TextSpan(
-                            style: TextStyle(
-                              fontFamily: 'Plus Jakarta Sans',
-                              fontSize: 11,
-                              height: 1.45,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: 'Science Note: ',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                              const TextSpan(
-                                text:
-                                    '60–90s maximizes metabolic stress & hypertrophy, while heavy multi-joint lifts (Squat, Deadlift) benefit from 2–3+ mins for central nervous recovery.',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Bottom Sticky Action Buttons ──────────────────────────────────
-          Container(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              12,
-              20,
-              MediaQuery.paddingOf(context).bottom + 12,
-            ),
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: borderColor,
-                  width: 1,
-                ),
               ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Save Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primary,
-                      foregroundColor: colorScheme.onPrimary,
-                      elevation: 0,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: _handleSave,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.check_rounded, size: 18),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'Save Rest Timer ($_formattedTime)',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                // Cancel Button
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    'Cancel and Keep Existing',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPresetCard({
-    required String preset,
-    required Color cardBg,
-    required Color borderColor,
-    required ColorScheme colorScheme,
-    required bool isLight,
-  }) {
-    final isSelected = preset == _formattedTime;
-    return InkWell(
-      onTap: () => _selectPreset(preset),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        height: 44,
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colorScheme.primary.withValues(
-                  alpha: isLight ? 0.12 : 0.18,
-                )
-              : cardBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? colorScheme.primary : borderColor,
-            width: isSelected ? 2 : 1,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: colorScheme.primary.withValues(
-                      alpha: 0.25,
-                    ),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Stack(
-          children: [
-            if (isSelected)
-              Positioned(
-                top: 5,
-                right: 5,
-                child: Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            Center(
-              child: Text(
-                preset,
-                style: TextStyle(
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: 13,
-                  fontWeight:
-                      isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color:
-                      isSelected ? colorScheme.primary : colorScheme.onSurface,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStepperButton({
-    required BuildContext context,
-    required IconData icon,
-    required Color buttonBg,
-    required Color borderColor,
-    required VoidCallback onTap,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        height: 38,
-        decoration: BoxDecoration(
-          color: buttonBg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: borderColor),
-        ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: colorScheme.onSurface,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNudgeChip({
-    required BuildContext context,
-    required String label,
-    required bool isPositive,
-    required Color subCardBg,
-    required Color borderColor,
-    required VoidCallback onTap,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isPositive
-              ? colorScheme.primary.withValues(alpha: 0.12)
-              : subCardBg,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isPositive
-                ? colorScheme.primary.withValues(alpha: 0.3)
-                : borderColor,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Plus Jakarta Sans',
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: isPositive ? colorScheme.primary : colorScheme.onSurfaceVariant,
+            ],
           ),
         ),
       ),
@@ -1123,52 +427,176 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
   }
 }
 
-/// Custom circular timer gauge painter.
-class _TimerGaugePainter extends CustomPainter {
-  final double progress;
-  final Color trackColor;
-  final Color progressColor;
+class _StepperBox extends StatelessWidget {
+  final String label;
+  final VoidCallback onMinus;
+  final VoidCallback onPlus;
 
-  _TimerGaugePainter({
-    required this.progress,
-    required this.trackColor,
-    required this.progressColor,
+  const _StepperBox({
+    required this.label,
+    required this.onMinus,
+    required this.onPlus,
   });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width - 4) / 2;
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final bg = isDark
+        ? Colors.white.withValues(alpha: 0.06)
+        : Colors.white.withValues(alpha: 0.55);
+    final border = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.white.withValues(alpha: 0.80);
 
-    final trackPaint = Paint()
-      ..color = trackColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5;
-
-    canvas.drawCircle(center, radius, trackPaint);
-
-    final progressPaint = Paint()
-      ..color = progressColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round;
-
-    const startAngle = -math.pi / 2;
-    final sweepAngle = 2 * math.pi * progress.clamp(0.0, 1.0);
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      startAngle,
-      sweepAngle,
-      false,
-      progressPaint,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(FtGlassTheme.radiusTiles),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          _CircleStepButton(icon: Icons.remove_rounded, onTap: onMinus),
+          Expanded(
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                  color: context.ftMuted,
+                ),
+              ),
+            ),
+          ),
+          _CircleStepButton(icon: Icons.add_rounded, onTap: onPlus),
+        ],
+      ),
     );
   }
+}
+
+class _CircleStepButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _CircleStepButton({required this.icon, required this.onTap});
 
   @override
-  bool shouldRepaint(covariant _TimerGaugePainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.progressColor != progressColor ||
-        oldDelegate.trackColor != trackColor;
+  Widget build(BuildContext context) {
+    return FtPressable(
+      onTap: onTap,
+      pressedScale: 0.92,
+      child: GlassSurface(
+        tier: FtGlassTier.glass2,
+        radius: 10,
+        width: 34,
+        height: 34,
+        shadow: false,
+        alignment: Alignment.center,
+        child: Icon(icon, size: 18, color: context.ftInk),
+      ),
+    );
+  }
+}
+
+class _NudgeChip extends StatelessWidget {
+  final String label;
+  final bool isPositive;
+  final VoidCallback onTap;
+
+  const _NudgeChip({
+    required this.label,
+    required this.isPositive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final primary = context.ftPrimary;
+    final activeColor = isDark ? context.ftPrimaryLight : primary;
+
+    return FtPressable(
+      onTap: onTap,
+      pressedScale: 0.95,
+      child: GlassSurface(
+        tier: FtGlassTier.glass2,
+        radius: 10,
+        shadow: false,
+        borderTint: isPositive ? primary.withValues(alpha: 0.35) : null,
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: isPositive ? activeColor : context.ftMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _PresetChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final primary = context.ftPrimary;
+
+    return FtPressable(
+      onTap: onTap,
+      pressedScale: 0.96,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 42),
+        child: GlassSurface(
+          tier: FtGlassTier.glass2,
+          radius: FtGlassTheme.radiusTiles,
+          shadow: false,
+          borderTint: isSelected ? primary : null,
+          padding: const EdgeInsets.all(1),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(FtGlassTheme.radiusTiles - 1),
+              color: isSelected
+                  ? primary.withValues(alpha: isDark ? 0.28 : 0.14)
+                  : Colors.transparent,
+            ),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected
+                      ? (isDark ? context.ftPrimaryLight : primary)
+                      : context.ftInk,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -47,8 +47,9 @@ class FtSwitchRow extends StatelessWidget {
         splashColor: context.ftPrimary.withValues(alpha: 0.12),
         highlightColor: context.ftPrimary.withValues(alpha: 0.06),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 11.0),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // 38x38 Rounded icon container matching SettingsTileRow
               Container(
@@ -77,7 +78,7 @@ class FtSwitchRow extends StatelessWidget {
               ),
               const SizedBox(width: 12),
 
-              // Title and Subtitle text column
+              // Full-width title above subtitle + toggle so long titles never clip
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,32 +91,34 @@ class FtSwitchRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.2,
                         color: context.ftInk,
-                        height: 1.2,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: context.ftMuted,
                         height: 1.25,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: context.ftMuted,
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        FtStitchSwitch(
+                          value: value,
+                          onChanged: onChanged,
+                          isLocked: !enabled,
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-
-              FtStitchSwitch(
-                value: value,
-                onChanged: onChanged,
-                isLocked: !enabled,
               ),
             ],
           ),

@@ -153,6 +153,12 @@ void main() {
         expect(find.text('Haptic Feedback'), findsOneWidget);
 
         expect(find.text('Reset to Default Preferences'), findsOneWidget);
+
+        // Switch title spans full width without ellipsis clipping
+        final warmupTitle = tester.widget<Text>(
+          find.text('Include Warm-up Sets in Volume'),
+        );
+        expect(warmupTitle.overflow, isNot(TextOverflow.ellipsis));
       },
     );
 
@@ -258,12 +264,16 @@ void main() {
         await tester.tap(find.text('02:00'));
         await tester.pump(const Duration(milliseconds: 100));
         await tester.tap(find.text('Save Rest Timer (02:00)'));
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 500));
 
         expect(
           container.read(workoutSettingsNotifierProvider).defaultRestTimer,
           '02:00',
         );
+        expect(find.textContaining('Rest timer updated'), findsOneWidget);
+
+        container.read(notificationIslandProvider.notifier).collapse();
+        await tester.pumpAndSettle();
         expect(find.text('02:00'), findsOneWidget);
       },
     );
@@ -321,13 +331,25 @@ void main() {
         await tester.tap(find.text('Reset to Default Preferences'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Reset'));
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 500));
 
         final resetState = container.read(workoutSettingsNotifierProvider);
         expect(resetState.defaultRestTimer, '01:30');
         expect(resetState.enableRPE, isTrue);
         expect(resetState.timerCompletionChime, isTrue);
         expect(resetState.hapticFeedback, isTrue);
+        expect(
+          container.read(notificationIslandProvider)?.title,
+          'Preferences reset',
+        );
+
+        container.read(notificationIslandProvider.notifier).collapse();
+        await tester.scrollUntilVisible(
+          find.text('Default Rest Timer'),
+          -250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
         expect(find.text('01:30'), findsOneWidget);
       },
     );

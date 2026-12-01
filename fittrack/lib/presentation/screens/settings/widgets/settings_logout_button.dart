@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/notifications_provider.dart';
 import '../../../theme/ft_glass.dart';
 
 /// Primary destructive Log Out button with confirmation dialog and real authentication revocation.
@@ -158,18 +159,10 @@ void _showDialog(
                 await onConfirm();
               } catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text(
-                        'Could not complete log out. Please try again.',
-                        style: TextStyle(fontFamily: 'Plus Jakarta Sans'),
-                      ),
-                      backgroundColor: roseRed,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
+                  showInAppIslandToast(
+                    context,
+                    title: 'Log out failed',
+                    body: 'Could not complete log out. Please try again.',
                   );
                 }
               }

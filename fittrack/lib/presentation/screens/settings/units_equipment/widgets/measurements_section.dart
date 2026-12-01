@@ -33,7 +33,7 @@ class MeasurementsSection extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4.0, bottom: 8.0),
+          padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
           child: Text(
             'MEASUREMENTS',
             style: TextStyle(
@@ -52,7 +52,7 @@ class MeasurementsSection extends ConsumerWidget {
             children: [
               _MeasurementRow(
                 title: 'Weight Unit',
-                subtitle: 'Stored canonically in metric',
+                subtitle: 'Used for lifts and body weight',
                 selected: weightUnit,
                 options: const {'kg': 'kg', 'lbs': 'lbs'},
                 onSelected: notifier.setWeightUnit,
@@ -66,7 +66,7 @@ class MeasurementsSection extends ConsumerWidget {
               ),
               _MeasurementRow(
                 title: 'Distance Unit',
-                subtitle: 'Cardio & conditioning logs',
+                subtitle: 'Used for runs and cardio',
                 selected: distanceUnit,
                 options: const {'km': 'km', 'mi': 'mi'},
                 onSelected: notifier.setDistanceUnit,
@@ -80,7 +80,7 @@ class MeasurementsSection extends ConsumerWidget {
               ),
               _MeasurementRow(
                 title: 'Body Measurements',
-                subtitle: 'Height & circumference',
+                subtitle: 'Used for height and body size',
                 selected: bodyUnit,
                 options: const {'cm': 'cm', 'in': 'in'},
                 onSelected: notifier.setBodyUnit,

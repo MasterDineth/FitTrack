@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../../providers/notifications_provider.dart';
 import '../../../../theme/ft_glass.dart';
 import '../../../../widgets/ft_primary_button.dart';
 import '../../../../widgets/glass/glass_hairline_divider.dart';
@@ -161,11 +162,10 @@ class _PasswordVerificationModalState
       _error = null;
       _clearCode();
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('A new code was sent.'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    showInAppIslandToast(
+      context,
+      title: 'Verification code',
+      body: 'A new code was sent.',
     );
   }
 

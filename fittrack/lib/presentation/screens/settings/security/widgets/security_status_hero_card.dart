@@ -79,58 +79,28 @@ class SecurityStatusHeroCard extends StatelessWidget {
                     height: 1.2,
                   ),
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  statusLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? context.ftPrimaryLight : statusColor,
+                    height: 1.25,
+                  ),
+                ),
                 const SizedBox(height: 3),
                 Text(
                   isLocked
-                      ? 'Biometrics and privacy shield protect your workout logs and body metrics.'
-                      : 'Enable app lock to protect your workout logs and body metrics.',
+                      ? 'Your workout logs and body data lock when you leave the app.'
+                      : 'Turn on app lock to protect your workout logs and body data.',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: context.ftMuted,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: isDark ? 0.20 : 0.14),
-                    borderRadius: BorderRadius.circular(
-                      FtGlassTheme.radiusPill,
-                    ),
-                    border: Border.all(
-                      color: statusColor.withValues(alpha: isDark ? 0.34 : 0.24),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: statusColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          statusLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: statusColor,
-                          ),
-                        ),
-                      ),
-                    ],
+                    height: 1.3,
                   ),
                 ),
               ],

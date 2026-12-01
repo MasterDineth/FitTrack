@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../providers/notifications_provider.dart';
 import '../../../theme/ft_glass.dart';
 import '../../../widgets/modals/modal_backdrop_helper.dart';
 
@@ -94,18 +95,10 @@ void showFitTrackRatingSheet(BuildContext context) {
                   ),
                   onPressed: () {
                     Navigator.of(context).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: const Text(
-                          'Thank you for rating FitTrack!',
-                          style: TextStyle(fontFamily: 'Plus Jakarta Sans'),
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        backgroundColor: context.ftPrimary,
-                      ),
+                    showInAppIslandToast(
+                      context,
+                      title: 'Feedback received',
+                      body: 'Thank you for rating FitTrack!',
                     );
                   },
                   child: const Text(

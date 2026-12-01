@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../providers/notifications_provider.dart';
 import '../../../../providers/workout_settings_provider.dart';
 import '../../../../theme/ft_glass.dart';
 import '../../../../widgets/glass_surface.dart';
@@ -24,20 +25,17 @@ class WorkoutPrefsResetBar extends ConsumerWidget {
     await ref.read(workoutSettingsNotifierProvider.notifier).resetToDefaults();
 
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-        backgroundColor: context.ftPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(FtGlassTheme.radiusTiles),
-        ),
-        content: const Text(
-          'Workout preferences reset to defaults',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-      ),
-    );
+    try {
+      ref.read(notificationIslandProvider.notifier).show(
+            FtNotificationItem(
+              id: 'workout-prefs-reset-${DateTime.now().millisecondsSinceEpoch}',
+              type: FtNotificationType.system,
+              title: 'Preferences reset',
+              body: 'Workout settings restored to defaults',
+              timestamp: DateTime.now(),
+            ),
+          );
+    } catch (_) {}
   }
 
   @override
@@ -135,7 +133,7 @@ class _ConfirmResetPrefsModal extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Restore the default 01:30 rest timer, tracking toggles, and audio & haptic settings.',
+              'Restore the 01:30 rest timer, tracking toggles, and audio settings.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,

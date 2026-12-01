@@ -131,10 +131,10 @@ class SecurityAppLockScreen extends ConsumerWidget {
 
     return [
       SecurityStatusHeroCard(settings: settings),
-      const SizedBox(height: 20),
+      const SizedBox(height: 14),
       AppLockControlsSection(settings: settings),
       AutoLockTimeoutSection(settings: settings),
-      const SizedBox(height: 20),
+      const SizedBox(height: 14),
       PrivacySafeguardsSection(settings: settings),
     ];
   }
