@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -88,26 +87,22 @@ class SecuritySettingsNotifier extends _$SecuritySettingsNotifier {
   /// Returns a boolean indicating success.
   Future<bool> testBiometrics() async {
     try {
-      final isSupported = await _localAuth.isDeviceSupported();
-      final canCheck = await _localAuth.canCheckBiometrics;
-
-      debugPrint('LocalAuth: isSupported=$isSupported, canCheck=$canCheck');
+      await _localAuth.isDeviceSupported();
+      await _localAuth.canCheckBiometrics;
 
       final didAuthenticate = await _localAuth.authenticate(
         localizedReason:
-            'Authenticate using biometrics to verify instant zero-latency FitTrack unlock',
+            'Verify your identity to test FitTrack biometric unlock',
       );
 
       if (didAuthenticate) {
-        _lastAuthMessage =
-            'Hardware Token Authenticated: Sub-millisecond response confirmed.';
+        _lastAuthMessage = 'Biometric verification succeeded.';
       } else {
         _lastAuthMessage =
             'Biometric verification cancelled or not completed.';
       }
       return didAuthenticate;
     } on PlatformException catch (e) {
-      debugPrint('LocalAuth PlatformException: ${e.code} - ${e.message}');
       if (e.code == 'NotEnrolled') {
         _lastAuthMessage =
             'No biometric credentials enrolled. Please register a fingerprint or face in Android settings.';
@@ -119,8 +114,7 @@ class SecuritySettingsNotifier extends _$SecuritySettingsNotifier {
       }
       return false;
     } catch (e) {
-      debugPrint('LocalAuth Error: $e');
-      _lastAuthMessage = 'Authentication error: $e';
+      _lastAuthMessage = 'Unable to verify biometrics right now.';
       return false;
     }
   }
