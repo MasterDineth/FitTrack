@@ -1,517 +1,59 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../providers/theme_provider.dart';
-import '../../providers/workout_settings_provider.dart';
-import '../../theme/ft_glass.dart';
-import '../../widgets/modals/default_rest_timer_modal.dart';
 
-/// Workout Preferences Screen for FitTrack.
-///
-/// Implemented to strictly match the Stitch design specifications across
-/// Light, Slate Dark, and Pure OLED Dark modes:
-/// - Section 1: Timers & Workflow (Default Rest Timer pill modal, Auto-Start Rest Timer, Keep Screen Awake)
-/// - Section 2: Tracking & Progression (Enable RPE, Include Warm-ups, Plate Calculator)
-/// - Bottom: Cloud Sync Active subtle primary tint informational card
-class WorkoutPreferencesScreen extends ConsumerWidget {
+import '../../widgets/ambient_mesh_background.dart';
+import 'workout_preferences/widgets/audio_haptics_section.dart';
+import 'workout_preferences/widgets/timers_workflow_section.dart';
+import 'workout_preferences/widgets/tracking_progression_section.dart';
+import 'workout_preferences/widgets/workout_prefs_header.dart';
+import 'workout_preferences/widgets/workout_prefs_reset_bar.dart';
+
+/// Workout Preferences Settings screen rebuilt with FitTrack's dynamic theming,
+/// frosted glass cards, and Category A modular header.
+class WorkoutPreferencesScreen extends StatelessWidget {
   const WorkoutPreferencesScreen({super.key});
 
-  /// Card decoration helper dynamically adapting to [ThemeSettings]
-  /// for frosted glass transparency (on/off) and blur intensity.
-  BoxDecoration _buildCardDecoration(
-    BuildContext context, {
-    double radius = 16,
-    ThemeSettings? settings,
-  }) {
-    return FtGlassTheme.cardDecoration(
-      context,
-      radius: radius,
-      settings: settings,
-    );
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isLight = theme.brightness == Brightness.light;
-    final themeSettings = ref.watch(themeNotifierProvider);
-    final state = ref.watch(workoutSettingsNotifierProvider);
-    final notifier = ref.read(workoutSettingsNotifierProvider.notifier);
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.paddingOf(context).bottom + 24.0;
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: theme.scaffoldBackgroundColor,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_rounded,
-            size: 24,
-            color: colorScheme.onSurface,
-          ),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        title: Text(
-          'Workout Preferences',
-          style: TextStyle(
-            fontFamily: 'Plus Jakarta Sans',
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        centerTitle: false,
-      ),
-      body: SafeArea(
-        child: ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 48),
-          children: [
-            // ── Section 1: Timers & Workflow ─────────────────────────────────
-            _buildSectionHeader(
-              context: context,
-              icon: Icons.timer_outlined,
-              title: 'TIMERS & WORKFLOW',
-            ),
-            Container(
-              decoration: _buildCardDecoration(context, settings: themeSettings),
-              child: Column(
-                children: [
-                  // Default Rest Timer
-                  InkWell(
-                    onTap: () => showDefaultRestTimerModal(context),
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(16),
+      backgroundColor: Colors.transparent,
+      body: AmbientMeshBackground(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverSafeArea(
+                  top: true,
+                  bottom: false,
+                  sliver: SliverPadding(
+                    padding: EdgeInsets.only(
+                      left: 20,
+                      right: 20,
+                      top: 4,
+                      bottom: bottomPadding,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Default Rest Timer',
-                                  style: TextStyle(
-                                    fontFamily: 'Plus Jakarta Sans',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Rest period between active lifting sets',
-                                  style: TextStyle(
-                                    fontFamily: 'Plus Jakarta Sans',
-                                    fontSize: 13,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          // Surface Container Highest Pill Button
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isLight
-                                  ? colorScheme.surfaceContainerHighest
-                                  : colorScheme.surfaceContainerHigh,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.schedule_rounded,
-                                  size: 15,
-                                  color: colorScheme.primary,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  state.defaultRestTimer,
-                                  style: TextStyle(
-                                    fontFamily: 'Plus Jakarta Sans',
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.unfold_more_rounded,
-                                  size: 16,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ],
-                            ),
-                          ),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate.fixed(
+                        const [
+                          WorkoutPrefsHeader(),
+                          SizedBox(height: 4),
+                          TimersWorkflowSection(),
+                          TrackingProgressionSection(),
+                          AudioHapticsSection(),
+                          WorkoutPrefsResetBar(),
                         ],
                       ),
                     ),
                   ),
-                  _buildDivider(context, isLight),
-
-                  // Auto-Start Rest Timer
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Auto-Start Rest Timer',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Automatically start timer when a set is marked complete',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 13,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Switch(
-                          value: state.autoStartRestTimer,
-                          activeThumbColor: Theme.of(context).colorScheme.primary,
-                          onChanged: (val) =>
-                              notifier.toggleAutoStartRestTimer(val),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _buildDivider(context, isLight),
-
-                  // Keep Screen Awake
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Keep Screen Awake',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Prevent device from locking during an active workout',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 13,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Switch(
-                          value: state.keepScreenAwake,
-                          activeThumbColor: Theme.of(context).colorScheme.primary,
-                          onChanged: (val) =>
-                              notifier.toggleKeepScreenAwake(val),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-
-            // ── Section 2: Tracking & Progression ───────────────────────────
-            _buildSectionHeader(
-              context: context,
-              icon: Icons.trending_up_rounded,
-              title: 'TRACKING & PROGRESSION',
-            ),
-            Container(
-              decoration: _buildCardDecoration(context, settings: themeSettings),
-              child: Column(
-                children: [
-                  // Enable RPE Tracking (Note: No PRO badge as requested)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Enable RPE Tracking',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Log Rate of Perceived Exertion (1–10) for working sets',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 13,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Switch(
-                          value: state.enableRPE,
-                          activeThumbColor: Theme.of(context).colorScheme.primary,
-                          onChanged: (val) =>
-                              notifier.toggleEnableRPE(val),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _buildDivider(context, isLight),
-
-                  // Include Warm-up Sets
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Include Warm-up Sets',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Automatically calculate warm-up volume based on working weight',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 13,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Switch(
-                          value: state.includeWarmups,
-                          activeThumbColor: Theme.of(context).colorScheme.primary,
-                          onChanged: (val) =>
-                              notifier.toggleIncludeWarmups(val),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _buildDivider(context, isLight),
-
-                  // Plate Calculator
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Plate Calculator',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Show visual plate loading breakdown for barbell exercises',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 13,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Switch(
-                          value: state.plateCalculator,
-                          activeThumbColor: Theme.of(context).colorScheme.primary,
-                          onChanged: (val) =>
-                              notifier.togglePlateCalculator(val),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-
-            // ── Bottom: Cloud Sync Active Info Card ─────────────────────────
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(
-                  alpha: isLight ? 0.08 : 0.15,
                 ),
-                borderRadius: BorderRadius.circular(16),
-                border: isLight
-                    ? null
-                    : Border.all(
-                        color: colorScheme.primary.withValues(alpha: 0.3),
-                        width: 1,
-                      ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: isLight
-                          ? colorScheme.surface
-                          : colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.cloud_done_rounded,
-                      size: 20,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Cloud Sync Active',
-                          style: TextStyle(
-                            fontFamily: 'Plus Jakarta Sans',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Workout preferences automatically sync across your phone, tablet, and smart watch while logged in.',
-                          style: TextStyle(
-                            fontFamily: 'Plus Jakarta Sans',
-                            fontSize: 12,
-                            height: 1.45,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _buildSectionHeader({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 10),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 16,
-            color: colorScheme.primary,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'Plus Jakarta Sans',
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDivider(BuildContext context, bool isLight) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Divider(
-      height: 1,
-      thickness: 1,
-      color: isLight
-          ? const Color(0xFFF1F5F9)
-          : colorScheme.outline.withValues(alpha: 0.15),
     );
   }
 }

@@ -17,6 +17,8 @@ abstract class WorkoutSettingsState with _$WorkoutSettingsState {
     @Default(true) bool enableRPE,
     @Default(false) bool includeWarmups,
     @Default(true) bool plateCalculator,
+    @Default(true) bool timerCompletionChime,
+    @Default(true) bool hapticFeedback,
     @Default('kg') String weightUnit,
     @Default('km') String distanceUnit,
     @Default('cm') String bodyUnit,
@@ -49,6 +51,10 @@ class WorkoutSettingsNotifier extends _$WorkoutSettingsNotifier {
           prefs.getBool('${_keyPrefix}includeWarmups') ?? false,
       plateCalculator:
           prefs.getBool('${_keyPrefix}plateCalculator') ?? true,
+      timerCompletionChime:
+          prefs.getBool('${_keyPrefix}timerCompletionChime') ?? true,
+      hapticFeedback:
+          prefs.getBool('${_keyPrefix}hapticFeedback') ?? true,
       weightUnit: prefs.getString('${_keyPrefix}weightUnit') ?? 'kg',
       distanceUnit: prefs.getString('${_keyPrefix}distanceUnit') ?? 'km',
       bodyUnit: prefs.getString('${_keyPrefix}bodyUnit') ?? 'cm',
@@ -91,6 +97,16 @@ class WorkoutSettingsNotifier extends _$WorkoutSettingsNotifier {
     await _prefs.setBool('${_keyPrefix}plateCalculator', value);
   }
 
+  Future<void> toggleTimerCompletionChime(bool value) async {
+    state = state.copyWith(timerCompletionChime: value);
+    await _prefs.setBool('${_keyPrefix}timerCompletionChime', value);
+  }
+
+  Future<void> toggleHapticFeedback(bool value) async {
+    state = state.copyWith(hapticFeedback: value);
+    await _prefs.setBool('${_keyPrefix}hapticFeedback', value);
+  }
+
   Future<void> setWeightUnit(String unit) async {
     state = state.copyWith(weightUnit: unit);
     await _prefs.setString('${_keyPrefix}weightUnit', unit);
@@ -131,6 +147,8 @@ class WorkoutSettingsNotifier extends _$WorkoutSettingsNotifier {
       _prefs.setBool('${_keyPrefix}enableRPE', defaults.enableRPE),
       _prefs.setBool('${_keyPrefix}includeWarmups', defaults.includeWarmups),
       _prefs.setBool('${_keyPrefix}plateCalculator', defaults.plateCalculator),
+      _prefs.setBool('${_keyPrefix}timerCompletionChime', defaults.timerCompletionChime),
+      _prefs.setBool('${_keyPrefix}hapticFeedback', defaults.hapticFeedback),
       _prefs.setString('${_keyPrefix}weightUnit', defaults.weightUnit),
       _prefs.setString('${_keyPrefix}distanceUnit', defaults.distanceUnit),
       _prefs.setString('${_keyPrefix}bodyUnit', defaults.bodyUnit),

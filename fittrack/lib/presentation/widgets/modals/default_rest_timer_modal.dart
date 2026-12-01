@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/workout_settings_provider.dart';
+import '../../theme/ft_glass.dart';
+import '../glass_surface.dart';
 import 'modal_backdrop_helper.dart';
 
 /// Shows the redesigned Default Rest Timer Custom Editor Modal matching Stitch ID: 5cd20eedda454e3a9b5d58d5f14d9383.
@@ -58,11 +60,26 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
+    );
 
     _pulseAnimation = Tween<double>(begin: 0.6, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final tickerEnabled = TickerMode.valuesOf(context).enabled;
+    if (disableAnimations || !tickerEnabled) {
+      if (_pulseController.isAnimating) {
+        _pulseController.stop();
+      }
+      _pulseController.value = 1.0;
+    } else if (!_pulseController.isAnimating) {
+      _pulseController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -153,193 +170,176 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isLight = theme.brightness == Brightness.light;
+    final isLight = !context.isDark;
+    final primary = context.ftPrimary;
+    final ink = context.ftInk;
+    final muted = context.ftMuted;
     final themeSettings = ref.watch(themeNotifierProvider);
-    final isOled = themeSettings.useOledBlack && !isLight;
+    final enableTransparency = themeSettings.enableGlassTransparency;
+    final glass2Spec = FtGlassTheme.specFor(
+      FtGlassTier.glass2,
+      context,
+      enableTransparency,
+    );
 
-    // Design tokens matching Stitch Kinetic Slate & App Theme
-    final sheetBg = isLight
-        ? const Color(0xFFF7F9FB)
-        : (isOled ? const Color(0xFF000000) : const Color(0xFF161C24));
-
-    final cardBg = isLight
-        ? Colors.white
-        : (isOled ? const Color(0xFF0C1017) : const Color(0xFF1E2633));
-
-    final subCardBg = isLight
-        ? const Color(0xFFF1F5F9)
-        : (isOled ? const Color(0xFF141A24) : const Color(0xFF161C24));
-
-    final buttonBg = isLight
-        ? Colors.white
-        : (isOled ? const Color(0xFF1C2430) : const Color(0xFF263140));
-
-    final borderColor = isLight
-        ? const Color(0xFFE2E8F0)
-        : Colors.white.withValues(alpha: 0.1);
+    final cardBg = glass2Spec.fill;
+    final subCardBg = context.isDark
+        ? Colors.white.withValues(alpha: enableTransparency ? 0.05 : 0.08)
+        : primary.withValues(alpha: 0.05);
+    final buttonBg = context.isDark
+        ? Colors.white.withValues(alpha: enableTransparency ? 0.09 : 0.12)
+        : Colors.white.withValues(alpha: enableTransparency ? 0.72 : 1.0);
+    final borderColor = glass2Spec.border;
 
     final currentSavedTimer = ref.watch(
       workoutSettingsProvider.select((s) => s.defaultRestTimer),
     );
 
-    final screenHeight = MediaQuery.of(context).size.height;
+    final screenHeight = MediaQuery.sizeOf(context).height;
 
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(
-        maxWidth: 480,
-        maxHeight: screenHeight * 0.92,
-      ),
-      decoration: BoxDecoration(
-        color: sheetBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border(
-          top: BorderSide(
-            color: isLight
-                ? const Color(0xFFE2E8F0)
-                : Colors.white.withValues(alpha: 0.15),
-            width: 1,
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 440,
+          maxHeight: screenHeight * 0.90,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isLight ? 0.08 : 0.4),
-            blurRadius: 32,
-            offset: const Offset(0, -8),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // ── Drag Handle & Header ──────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 14, 20, 14),
-            child: Column(
-              children: [
-                // Top drag bar
-                Container(
-                  width: 48,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: isLight
-                        ? const Color(0xFFCBD5E1)
-                        : const Color(0xFF3A4452),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: GlassSurface(
+          tier: FtGlassTier.glassFloating,
+          radius: 32,
+          backdrop: GlassBackdrop.live,
+          padding: EdgeInsets.zero,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Drag Handle & Header ──────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 14, 20, 14),
+                child: Column(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    // Top drag bar
+                    Container(
+                      width: 48,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: muted.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Default Rest Timer',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              // Live current indicator pill
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: colorScheme.primary.withValues(
-                                    alpha: isLight ? 0.12 : 0.18,
-                                  ),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: colorScheme.primary.withValues(
-                                      alpha: 0.35,
-                                    ),
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    FadeTransition(
-                                      opacity: _pulseAnimation,
-                                      child: Container(
-                                        width: 6,
-                                        height: 6,
-                                        decoration: BoxDecoration(
-                                          color: colorScheme.primary,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      'Current: $currentSavedTimer',
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Default Rest Timer',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontFamily: 'Plus Jakarta Sans',
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: colorScheme.primary,
-                                        letterSpacing: 0.4,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.3,
+                                        color: ink,
                                       ),
                                     ),
-                                  ],
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // Live current indicator pill
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: primary.withValues(
+                                        alpha: isLight ? 0.12 : 0.20,
+                                      ),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: primary.withValues(alpha: 0.35),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        FadeTransition(
+                                          opacity: _pulseAnimation,
+                                          child: Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              color: primary,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          'Current: $currentSavedTimer',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: primary,
+                                            letterSpacing: 0.4,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Customize automatic recovery countdown between sets.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: muted,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Customize automatic recovery countdown between sets.',
-                            style: TextStyle(
-                              fontFamily: 'Plus Jakarta Sans',
-                              fontSize: 12,
-                              color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 10),
+                        // Close 'X' Button
+                        Semantics(
+                          button: true,
+                          label: 'Close',
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).pop(),
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: subCardBg,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: borderColor),
+                              ),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: muted,
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    // Close 'X' Button
-                    InkWell(
-                      onTap: () => Navigator.of(context).pop(),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: isLight
-                              ? const Color(0xFFE2E8F0)
-                              : const Color(0xFF222B38),
-                          shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 16,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: borderColor,
-          ),
+              ),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: borderColor,
+              ),
 
           // ── Scrollable Body ───────────────────────────────────────────────
           Expanded(
@@ -908,10 +908,9 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
               20,
               12,
               20,
-              MediaQuery.of(context).padding.bottom + 12,
+              MediaQuery.paddingOf(context).bottom + 12,
             ),
             decoration: BoxDecoration(
-              color: sheetBg,
               border: Border(
                 top: BorderSide(
                   color: borderColor,
@@ -928,7 +927,7 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
                   height: 48,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: colorScheme.primary,
+                      backgroundColor: primary,
                       foregroundColor: colorScheme.onPrimary,
                       elevation: 0,
                       shadowColor: Colors.transparent,
@@ -942,12 +941,15 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
                       children: [
                         const Icon(Icons.check_rounded, size: 18),
                         const SizedBox(width: 8),
-                        Text(
-                          'Save Rest Timer ($_formattedTime)',
-                          style: const TextStyle(
-                            fontFamily: 'Plus Jakarta Sans',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                        Flexible(
+                          child: Text(
+                            'Save Rest Timer ($_formattedTime)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ],
@@ -966,10 +968,9 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
                   child: Text(
                     'Cancel and Keep Existing',
                     style: TextStyle(
-                      fontFamily: 'Plus Jakarta Sans',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
+                      color: muted,
                     ),
                   ),
                 ),
@@ -977,6 +978,8 @@ class _DefaultRestTimerSheetState extends ConsumerState<_DefaultRestTimerSheet>
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }

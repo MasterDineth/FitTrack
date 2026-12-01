@@ -45,7 +45,7 @@ final class WorkoutSettingsNotifierProvider
 }
 
 String _$workoutSettingsNotifierHash() =>
-    r'a75b51463b796cefb7d9ac8a41cc04b9f0662acf';
+    r'f65176142931b46007593087ae61780b44c7187d';
 
 /// Riverpod notifier managing [WorkoutSettingsState] persistence and reactive updates.
 

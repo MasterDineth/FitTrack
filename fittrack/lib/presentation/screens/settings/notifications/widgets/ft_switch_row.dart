@@ -25,6 +25,11 @@ class FtStitchSwitch extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primary = context.ftPrimary;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final opacityDuration =
+        disableAnimations ? Duration.zero : const Duration(milliseconds: 200);
+    final slideDuration =
+        disableAnimations ? Duration.zero : const Duration(milliseconds: 260);
 
     final inactiveBg = isDark
         ? Colors.white.withValues(alpha: 0.15)
@@ -50,10 +55,10 @@ class FtStitchSwitch extends StatelessWidget {
           height: 48, // Accessible tap target
           alignment: Alignment.center,
           child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
+            duration: opacityDuration,
             opacity: isLocked ? 0.65 : 1.0,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
+              duration: slideDuration,
               curve: Curves.easeOutCubic,
               width: 48,
               height: 28,
@@ -86,7 +91,7 @@ class FtStitchSwitch extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 children: [
                   AnimatedPositioned(
-                    duration: const Duration(milliseconds: 260),
+                    duration: slideDuration,
                     curve: Curves.easeOutCubic,
                     left: value ? 23 : 3,
                     child: Container(

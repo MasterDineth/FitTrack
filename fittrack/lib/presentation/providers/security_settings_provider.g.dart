@@ -37,7 +37,7 @@ final class SecuritySettingsNotifierProvider
 }
 
 String _$securitySettingsNotifierHash() =>
-    r'0fb36dfc39d34efcdd599f9087bb730260d13fba';
+    r'95832e104b72eee111db857f76b7d20b45e4cbf3';
 
 /// Riverpod notifier managing [SecuritySettings] state and persistence.
 
